@@ -231,4 +231,82 @@ describe('generateMoves mit der echten Wortliste', () => {
     }
     console.log(`Zuggenerator: langsamste Stellung ${slowest.toFixed(0)} ms, höchstens ${most} Züge`)
   }, 120_000)
+
+  it('lässt mit maxLevel 0 nur geläufige Wörter zu', () => {
+    let played: GameState | null = null
+    selfPlay(trie, 11, 12, (state) => {
+      if (played === null && state.history.length >= 3) played = state
+    })
+    expect(played).not.toBeNull()
+    const state = played as unknown as GameState
+    const rack = state.players[state.turn].rack
+    const common = generateMoves(state.board, rack, trie, { maxLevel: 0 })
+    const full = generateMoves(state.board, rack, trie, { maxLevel: 2 })
+    expect(common.length).toBeLessThan(full.length)
+    for (const entry of common) {
+      for (const word of entry.words) expect(trie.levelOf(word.text)).toBeLessThanOrEqual(0)
+    }
+  }, 120_000)
+})
+
+describe('generateMoves mit Häufigkeitsklassen', () => {
+  it('verwirft seltene Hauptwörter und lässt maxLevel 2 unverändert', () => {
+    const trie = buildTrie(['EI0', 'QUARK2'])
+    const board = createEmptyBoard()
+    const rack = ['Q', 'U', 'A', 'R', 'K', 'E', 'I']
+    const unrestricted = generateMoves(board, rack, trie)
+    expect(generateMoves(board, rack, trie, { maxLevel: 2 })).toEqual(unrestricted)
+    const common = generateMoves(board, rack, trie, { maxLevel: 0 })
+    expect(common.length).toBeGreaterThan(0)
+    expect(common.length).toBeLessThan(unrestricted.length)
+    for (const entry of common) {
+      for (const word of entry.words) expect(trie.levelOf(word.text)).toBeLessThanOrEqual(0)
+    }
+    expect(common.some((entry) => entry.words.some((word) => word.text === 'QUARK'))).toBe(false)
+    expect(unrestricted.some((entry) => entry.words[0]?.text === 'QUARK')).toBe(true)
+
+    const keys = (maxLevel: 0 | 1 | 2): Set<string> =>
+      new Set(generateMoves(board, rack, trie, { maxLevel }).map((entry) => moveKey(entry.move)))
+    const set0 = keys(0)
+    const set1 = keys(1)
+    const set2 = keys(2)
+    for (const key of set0) expect(set1.has(key)).toBe(true)
+    for (const key of set1) expect(set2.has(key)).toBe(true)
+  })
+
+  it('verwirft ein geläufiges Hauptwort, wenn ein Querwort zu selten ist', () => {
+    const trie = buildTrie(['MA0', 'TA1', 'AE0', 'SEE2'])
+    const rows = Array.from({ length: 15 }, () => '...............')
+    rows[6] = '........S......'
+    rows[7] = '.......A.......'
+    rows[8] = '........E......'
+    const board = boardFromRows(rows)
+    const rack = ['E', 'M', 'T']
+    const at = (maxLevel?: 0 | 1 | 2) =>
+      maxLevel === undefined ? generateMoves(board, rack, trie) : generateMoves(board, rack, trie, { maxLevel })
+
+    const unrestricted = at()
+    expect(at(2)).toEqual(unrestricted)
+
+    const mixed = unrestricted.filter(
+      (entry) =>
+        trie.levelOf(entry.words[0]?.text ?? '') === 0 &&
+        entry.words.some((word) => trie.levelOf(word.text) === 2),
+    )
+    expect(mixed.length).toBeGreaterThan(0)
+    expect(mixed.some((entry) => entry.words.some((word) => word.text === 'SEE'))).toBe(true)
+
+    const keys = (maxLevel?: 0 | 1 | 2): Set<string> => new Set(at(maxLevel).map((entry) => moveKey(entry.move)))
+    const set0 = keys(0)
+    const set1 = keys(1)
+    const set2 = keys(2)
+    for (const entry of mixed) expect(set0.has(moveKey(entry.move))).toBe(false)
+    for (const entry of at(0)) {
+      for (const word of entry.words) expect(trie.levelOf(word.text)).toBeLessThanOrEqual(0)
+    }
+    for (const key of set0) expect(set1.has(key)).toBe(true)
+    for (const key of set1) expect(set2.has(key)).toBe(true)
+    expect(set0.size).toBeLessThan(set1.size)
+    expect(set1.size).toBeLessThan(set2.size)
+  })
 })

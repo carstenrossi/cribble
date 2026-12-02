@@ -73,6 +73,10 @@ export interface Dictionary {
   has(word: string): boolean
 }
 
+export type WordLevel = 0 | 1 | 2
+/** Höchste Klasse, die der Computer auf dieser Stufe legt. */
+export const VOCABULARY_LEVEL: Record<Difficulty, WordLevel> = { easy: 0, medium: 1, hard: 2 }
+
 /** Buchstabenbaum. Knoten sind Zahlen, -1 heißt "gibt es nicht". */
 export interface Trie extends Dictionary {
   readonly root: number
@@ -81,6 +85,10 @@ export interface Trie extends Dictionary {
   child(node: number, letter: Letter): number
   /** true, wenn an diesem Knoten ein Wort endet. */
   isWord(node: number): boolean
+  /** Klasse des Worts, das an diesem Knoten endet. Nur sinnvoll bei isWord(node). */
+  level(node: number): WordLevel
+  /** Klasse eines Worts oder -1, wenn es nicht in der Liste steht. */
+  levelOf(word: string): WordLevel | -1
 }
 
 // ---------------------------------------------------------------------------

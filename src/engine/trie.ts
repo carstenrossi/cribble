@@ -1,13 +1,16 @@
-import { ALPHABET, type Trie } from './types.ts'
+import { ALPHABET, type Trie, type WordLevel } from './types.ts'
 
 /**
  * Buchstabenbaum in Typed Arrays, ein Eintrag je Knoten.
- * letters speichert den Index in ALPHABET in den niedrigen 7 Bit und das
- * Wortende-Bit in 0x80. Die Kinder eines Knotens bilden eine nach Buchstabe
- * sortierte Liste über firstChild und nextSibling. -1 heißt „kein Knoten“.
+ * letters: Bits 0–4 sind der Index in ALPHABET (29 Buchstaben, 5 Bit),
+ * Bits 5–6 die Häufigkeitsklasse (0x20 und 0x40), Bit 7 das Wortende (0x80).
+ * Die Kinder eines Knotens bilden eine nach Buchstabe sortierte Liste über
+ * firstChild und nextSibling. -1 heißt „kein Knoten“.
  */
 const WORD_END = 0x80
-const LETTER_MASK = 0x7f
+const LEVEL_SHIFT = 5
+const LEVEL_MASK = 0x60
+const LETTER_MASK = 0x1f
 
 const LETTER_INDEX = new Int8Array(256).fill(-1)
 for (let i = 0; i < ALPHABET.length; i++) {
@@ -79,13 +82,18 @@ export function buildTrie(words: Iterable<string>): Trie {
     return created
   }
 
-  for (const word of words) {
-    const length = word.length
+  for (const entry of words) {
+    const entryLength = entry.length
+    if (entryLength === 0) continue
+    const lastCode = entry.charCodeAt(entryLength - 1)
+    const hasLevel = lastCode === 48 || lastCode === 49 || lastCode === 50
+    const length = hasLevel ? entryLength - 1 : entryLength
+    const wordLevel = hasLevel ? lastCode - 48 : 0
     if (length === 0) continue
     let node = 0
     let rejected = false
     for (let i = 0; i < length; i++) {
-      const code = word.charCodeAt(i)
+      const code = entry.charCodeAt(i)
       const letterIndex = code < 256 ? LETTER_INDEX[code] : -1
       if (letterIndex < 0) {
         rejected = true
@@ -94,9 +102,12 @@ export function buildTrie(words: Iterable<string>): Trie {
       node = ensureChild(node, letterIndex)
     }
     if (rejected) continue
-    if ((letters[node] & WORD_END) === 0) {
-      letters[node] |= WORD_END
+    const current = letters[node]
+    if ((current & WORD_END) === 0) {
+      letters[node] = current | WORD_END | (wordLevel << LEVEL_SHIFT)
       wordCount++
+    } else if (wordLevel < (current & LEVEL_MASK) >> LEVEL_SHIFT) {
+      letters[node] = (current & ~LEVEL_MASK) | (wordLevel << LEVEL_SHIFT)
     }
   }
 
@@ -140,7 +151,28 @@ export function buildTrie(words: Iterable<string>): Trie {
     return isWord(node)
   }
 
-  return { root: 0, wordCount, has, child, isWord }
+  const level = (node: number): WordLevel => {
+    if (node < 0 || node >= nodeCount) return 0
+    const value = (letters[node] & LEVEL_MASK) >> LEVEL_SHIFT
+    if (value === 1) return 1
+    if (value === 2) return 2
+    return 0
+  }
+
+  const levelOf = (word: string): WordLevel | -1 => {
+    if (word.length === 0) return -1
+    let node = 0
+    for (let i = 0; i < word.length; i++) {
+      const code = word.charCodeAt(i)
+      const letterIndex = code < 256 ? LETTER_INDEX[code] : -1
+      if (letterIndex < 0) return -1
+      node = childByIndex(node, letterIndex)
+      if (node < 0) return -1
+    }
+    return isWord(node) ? level(node) : -1
+  }
+
+  return { root: 0, wordCount, has, child, isWord, level, levelOf }
 }
 
 export async function loadDictionary(url: string): Promise<Trie> {

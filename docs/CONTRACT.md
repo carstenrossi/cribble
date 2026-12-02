@@ -181,6 +181,52 @@ export interface AiClient {
 export function createAiClient(dictUrl: string): AiClient
 ```
 
+## Wortschatz je Stärkestufe (S6, Vertragsänderung durch den Leader)
+
+Der Computer kennt je Stufe nur einen Teil der Wörter, so wie einem Menschen seltene Wörter nicht einfallen. Geprüft wird weiter gegen die ganze Liste; der Mensch darf jedes Wort legen.
+
+Häufigkeitsklassen (`WordLevel`): `0` geläufig, `1` gebräuchlich, `2` selten.
+
+Quelle der Häufigkeiten: `https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/de/de_full.txt` (CC-BY-SA 4.0), Zeilen `wort anzahl`, aus Film-Untertiteln.
+
+`scripts/build-dictionary.mjs` zusätzlich:
+
+1. Lädt die Häufigkeiten nach `.cache/de_full.txt`, falls dort noch nichts liegt.
+2. Normalisiert die Wörter wie die Wortliste (`ß` zu `ss`, großschreiben) und addiert die Anzahlen gleicher Schreibungen.
+3. Klasse je Wort der Wortliste: `0` ab 100 Vorkommen, `1` ab 5, sonst `2` (Konstanten oben im Skript).
+4. Schreibt jede Zeile als Wort plus Klassenziffer, zum Beispiel `HAUS0`, `KERNE1`, `FESE2`. Gibt die Anzahl je Klasse aus.
+
+`src/engine/types.ts` (Ergänzungen):
+
+```ts
+export type WordLevel = 0 | 1 | 2
+/** Höchste Klasse, die der Computer auf dieser Stufe legt. */
+export const VOCABULARY_LEVEL: Record<Difficulty, WordLevel> = { easy: 0, medium: 1, hard: 2 }
+
+export interface Trie extends Dictionary {
+  // ... wie bisher, zusätzlich:
+  /** Klasse des Worts, das an diesem Knoten endet. Nur sinnvoll bei isWord(node). */
+  level(node: number): WordLevel
+  /** Klasse eines Worts oder -1, wenn es nicht in der Liste steht. */
+  levelOf(word: string): WordLevel | -1
+}
+```
+
+`src/engine/trie.ts`: `buildTrie` nimmt Einträge mit oder ohne Klassenziffer am Ende (`'HAUS'`, `'HAUS0'`, `'FESE2'`). Ohne Ziffer gilt Klasse `0`. Kommt ein Wort mehrfach vor, gilt die niedrigste Klasse. Die Klasse liegt in den freien Bits des Buchstaben-Bytes, kein zusätzliches Array.
+
+`src/engine/movegen.ts`:
+
+```ts
+export function generateMoves(board: Board, rack: readonly Tile[], trie: Trie, options?: { maxLevel?: WordLevel }): GeneratedMove[]
+```
+
+Mit `maxLevel` werden nur Züge geliefert, bei denen **jedes** gebildete Wort (Hauptwort und Querwörter) höchstens diese Klasse hat. Ohne `options` ändert sich nichts.
+
+`src/engine/ai.ts`, `handleRequest`:
+
+- `bestMove`: `generateMoves(..., { maxLevel: VOCABULARY_LEVEL[difficulty] })`.
+- `hint`: erst mit `maxLevel: 0`; gibt es keinen Zug, mit `1`, dann mit `2`. Der Tipp schlägt also möglichst geläufige Wörter vor.
+
 ## Oberfläche und Guide
 
 - Die Oberfläche lädt die Wortliste zusätzlich selbst (`loadDictionary`) für Zugprüfung und Punktevorschau. URL: `` `${import.meta.env.BASE_URL}dict.txt.gz` ``.

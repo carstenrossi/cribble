@@ -1,5 +1,5 @@
 import { generateMoves } from './movegen.ts'
-import { MIN_BAG_FOR_EXCHANGE } from './types.ts'
+import { MIN_BAG_FOR_EXCHANGE, VOCABULARY_LEVEL } from './types.ts'
 import type {
   ComputerAction,
   Difficulty,
@@ -52,15 +52,22 @@ export function chooseHint(moves: GeneratedMove[]): GeneratedMove | null {
 export function handleRequest(request: WorkerRequest, trie: Trie): WorkerResponse {
   try {
     if (request.type === 'init') return { type: 'ready', wordCount: trie.wordCount }
-    const moves = generateMoves(request.board, request.rack, trie)
     if (request.type === 'bestMove') {
+      const moves = generateMoves(request.board, request.rack, trie, {
+        maxLevel: VOCABULARY_LEVEL[request.difficulty],
+      })
       return {
         type: 'bestMove',
         id: request.id,
         action: chooseAction(moves, request.rack, request.bagSize, request.difficulty),
       }
     }
-    return { type: 'hint', id: request.id, move: chooseHint(moves) }
+    for (const maxLevel of [0, 1, 2] as const) {
+      const moves = generateMoves(request.board, request.rack, trie, { maxLevel })
+      const hint = chooseHint(moves)
+      if (hint !== null) return { type: 'hint', id: request.id, move: hint }
+    }
+    return { type: 'hint', id: request.id, move: null }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Der Zug konnte nicht berechnet werden'
     if (request.type === 'init') return { type: 'error', message }

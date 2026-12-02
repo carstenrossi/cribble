@@ -123,6 +123,57 @@ describe('buildTrie', () => {
     expect(trie.child(trie.root, 'Ä')).not.toBe(-1)
   })
 
+  function endNode(trie: ReturnType<typeof buildTrie>, word: string): number {
+    let node = trie.root
+    for (const letter of word) node = trie.child(node, letter)
+    return node
+  }
+
+  it('liest Klassenziffern und rechnet sie nicht zum Wort', () => {
+    const trie = buildTrie(parseWordList('HAUS0\nFESE2\nÄPFEL1\nÖL2\nÜBER0\n'))
+    expect(trie.has('HAUS')).toBe(true)
+    expect(trie.has('HAUS0')).toBe(false)
+    expect(trie.has('FESE')).toBe(true)
+    expect(trie.has('ÄPFEL')).toBe(true)
+    expect(trie.has('ÖL')).toBe(true)
+    expect(trie.has('ÖL2')).toBe(false)
+    expect(trie.has('ÜBER')).toBe(true)
+    expect(trie.wordCount).toBe(5)
+    expect(trie.levelOf('HAUS')).toBe(0)
+    expect(trie.levelOf('FESE')).toBe(2)
+    expect(trie.levelOf('ÄPFEL')).toBe(1)
+    expect(trie.levelOf('ÖL')).toBe(2)
+    expect(trie.levelOf('ÜBER')).toBe(0)
+    expect(trie.level(endNode(trie, 'HAUS'))).toBe(0)
+    expect(trie.level(endNode(trie, 'FESE'))).toBe(2)
+    expect(trie.level(endNode(trie, 'ÄPFEL'))).toBe(1)
+    expect(trie.level(endNode(trie, 'ÖL'))).toBe(2)
+    expect(trie.levelOf('NEIN')).toBe(-1)
+    expect(trie.levelOf('HAU')).toBe(-1)
+    expect(trie.levelOf('')).toBe(-1)
+    expect(trie.levelOf('HAUS0')).toBe(-1)
+
+    const plain = buildTrie(['HAUS', 'ÖL', 'ÜBER'])
+    expect(plain.wordCount).toBe(3)
+    expect(plain.levelOf('HAUS')).toBe(0)
+    expect(plain.levelOf('ÖL')).toBe(0)
+    expect(plain.level(endNode(plain, 'ÜBER'))).toBe(0)
+    expect(plain.has('HAUS0')).toBe(false)
+  })
+
+  it('behält bei Dubletten die niedrigste Klasse', () => {
+    const trie = buildTrie(['FESE2', 'FESE0', 'FESE1', 'HAUS2', 'HAUS', 'MANEN2', 'MANEN1', 'ER2', 'ERDE0'])
+    expect(trie.wordCount).toBe(5)
+    expect(trie.levelOf('FESE')).toBe(0)
+    expect(trie.levelOf('HAUS')).toBe(0)
+    expect(trie.levelOf('MANEN')).toBe(1)
+    expect(trie.level(endNode(trie, 'MANEN'))).toBe(1)
+    expect(trie.levelOf('ER')).toBe(2)
+    expect(trie.levelOf('ERDE')).toBe(0)
+    expect(trie.level(endNode(trie, 'ER'))).toBe(2)
+    expect(trie.level(endNode(trie, 'ERDE'))).toBe(0)
+  })
+
   it('findet 50000 generierte Wörter wieder', () => {
     const words = wordsFromCounter(50_000)
     const trie = buildTrie(words)

@@ -231,4 +231,68 @@ describe('handleRequest', () => {
       move: null,
     })
   })
+
+  function placedWord(action: ComputerAction): string {
+    if (action.type !== 'play') throw new Error(`erwartet einen Zug, bekam ${action.type}`)
+    const placements = action.move.placements
+    const anchor = placements[0]
+    if (anchor === undefined) throw new Error('Zug ohne Stein')
+    const across = placements.every((placement) => placement.row === anchor.row)
+    return placements
+      .slice()
+      .sort((left, right) => (across ? left.col - right.col : left.row - right.row))
+      .map((placement) => placement.letter)
+      .join('')
+  }
+
+  it('legt auf easy kein Klasse-2-Wort und auf hard schon', () => {
+    const limited = buildTrie(['EI0', 'QUARK2'])
+    const board = createEmptyBoard()
+    const rack = ['Q', 'U', 'A', 'R', 'K', 'E', 'I']
+    const easy = handleRequest(
+      { type: 'bestMove', id: 1, board, rack, bagSize: 40, difficulty: 'easy' },
+      limited,
+    )
+    const hard = handleRequest(
+      { type: 'bestMove', id: 2, board, rack, bagSize: 40, difficulty: 'hard' },
+      limited,
+    )
+    expect(easy.type).toBe('bestMove')
+    expect(hard.type).toBe('bestMove')
+    if (easy.type !== 'bestMove' || hard.type !== 'bestMove') return
+    expect(limited.levelOf(placedWord(easy.action))).toBe(0)
+    expect(limited.levelOf(placedWord(hard.action))).toBe(2)
+  })
+
+  it('fällt beim Tipp stufenweise auf seltenere Wörter zurück', () => {
+    const board = createEmptyBoard()
+
+    const common = buildTrie(['EI0', 'QUARK2'])
+    const commonHint = handleRequest(
+      { type: 'hint', id: 1, board, rack: ['Q', 'U', 'A', 'R', 'K', 'E', 'I'] },
+      common,
+    )
+    expect(commonHint).toMatchObject({ type: 'hint', id: 1 })
+    if (commonHint.type !== 'hint') return
+    expect(commonHint.move?.words[0]?.text).toBe('EI')
+    expect(common.levelOf(commonHint.move?.words[0]?.text ?? '')).toBe(0)
+
+    const usual = buildTrie(['AUTO1', 'QUARK2'])
+    const usualHint = handleRequest(
+      { type: 'hint', id: 2, board, rack: ['Q', 'U', 'A', 'R', 'K', 'T', 'O'] },
+      usual,
+    )
+    if (usualHint.type !== 'hint') throw new Error('erwartet einen Tipp')
+    expect(usualHint.move?.words[0]?.text).toBe('AUTO')
+    expect(usual.levelOf('AUTO')).toBe(1)
+
+    const rare = buildTrie(['QUARK2'])
+    const rareHint = handleRequest(
+      { type: 'hint', id: 3, board, rack: ['Q', 'U', 'A', 'R', 'K', 'E', 'I'] },
+      rare,
+    )
+    if (rareHint.type !== 'hint') throw new Error('erwartet einen Tipp')
+    expect(rareHint.move?.words[0]?.text).toBe('QUARK')
+    expect(rare.levelOf('QUARK')).toBe(2)
+  })
 })

@@ -9,6 +9,7 @@ import type {
   Placement,
   Tile,
   Trie,
+  WordLevel,
 } from './types.ts'
 import { validateMove } from './validate.ts'
 
@@ -29,7 +30,13 @@ interface StackTile {
  * darüber und darunter ein Wort ergeben. Senkrechte Züge laufen über das
  * gespiegelte Brett.
  */
-export function generateMoves(board: Board, rack: readonly Tile[], trie: Trie): GeneratedMove[] {
+export function generateMoves(
+  board: Board,
+  rack: readonly Tile[],
+  trie: Trie,
+  options?: { maxLevel?: WordLevel },
+): GeneratedMove[] {
+  const maxLevel = options?.maxLevel ?? 2
   const counts = new Array<number>(LETTERS).fill(0)
   let blanks = 0
   for (const tile of rack) {
@@ -56,6 +63,12 @@ export function generateMoves(board: Board, rack: readonly Tile[], trie: Trie): 
     const move = { placements }
     const validation = validateMove(board, move, trie)
     if (!validation.ok) return
+    if (maxLevel < 2) {
+      for (const word of validation.words) {
+        const wordLevel = trie.levelOf(word.text)
+        if (wordLevel < 0 || wordLevel > maxLevel) return
+      }
+    }
     results.push({ move, words: validation.words, score: scoreMove(validation.words).total })
   }
 
@@ -89,7 +102,8 @@ export function generateMoves(board: Board, rack: readonly Tile[], trie: Trie): 
     for (let line = 0; line < N; line++) {
       const stack: StackTile[] = []
 
-      const record = (endPos: number): void => {
+      const record = (endPos: number, node: number): void => {
+        if (trie.level(node) > maxLevel) return
         const start = endPos - stack.length
         const placements: Placement[] = []
         for (let offset = 0; offset < stack.length; offset++) {
@@ -117,7 +131,7 @@ export function generateMoves(board: Board, rack: readonly Tile[], trie: Trie): 
           return
         }
         // Hier ist das Feld leer oder der Rand erreicht: Das Wort darf enden.
-        if (pos > anchorPos && trie.isWord(node)) record(pos)
+        if (pos > anchorPos && trie.isWord(node)) record(pos, node)
         if (pos === N) return
         const mask = cross[line * N + pos]
         if (mask === 0) return
