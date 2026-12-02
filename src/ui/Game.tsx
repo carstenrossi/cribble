@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from 'react'
+import { MIN_BAG_FOR_EXCHANGE } from '../engine/types.ts'
+import type { Cell, GameState, RejectionReason } from '../engine/types.ts'
+import { BagPanel } from './BagPanel.tsx'
+import type { BoardHighlight } from './Board.tsx'
+import { Controls } from './Controls.tsx'
+import { ExchangeDialog } from './ExchangeDialog.tsx'
+import { GameOverDialog } from './GameOverDialog.tsx'
+import { NewGameDialog } from './NewGameDialog.tsx'
+import { PassDialog } from './PassDialog.tsx'
+import { PlayArea } from './PlayArea.tsx'
+import { ScorePanel } from './ScorePanel.tsx'
+import { MoveLog } from './MoveLog.tsx'
+import { rackSlots } from './placement.ts'
+import { useGame } from './useGame.ts'
+import type { GameDependencies } from './useGame.ts'
+import './game.css'
+
+export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
+  const model = useGame({
+    dictUrl: deps?.dictUrl ?? `${import.meta.env.BASE_URL}dict.txt.gz`,
+    createAi: deps?.createAi,
+    loadDict: deps?.loadDict,
+    storage: deps?.storage,
+    rng: deps?.rng,
+    computerDelayMs: deps?.computerDelayMs,
+  })
+  const { status, game, placement, preview, lastRejection, thinking, resumed } = model
+  const [newGameOpen, setNewGameOpen] = useState(false)
+  const [passOpen, setPassOpen] = useState(false)
+  const [exchangeOpen, setExchangeOpen] = useState(false)
+  const [gameOverOpen, setGameOverOpen] = useState(false)
+  const autoOpened = useRef(false)
+
+  useEffect(() => {
+    if (status !== 'ready' || resumed || autoOpened.current) return
+    autoOpened.current = true
+    setNewGameOpen(true)
+  }, [status, resumed])
+
+  useEffect(() => {
+    if (game.result) setGameOverOpen(true)
+  }, [game.result])
+
+  const yourTurn = status === 'ready' && game.turn === 'human' && game.result === null && !thinking
+  const exchangeBlocked = game.bag.length < MIN_BAG_FOR_EXCHANGE
+  const locked = !yourTurn
+
+  function openExchange() {
+    model.recall()
+    setExchangeOpen(true)
+  }
+
+  function startGame(difficulty: GameState['difficulty']) {
+    model.newGame(difficulty)
+    setNewGameOpen(false)
+    setGameOverOpen(false)
+    setPassOpen(false)
+    setExchangeOpen(false)
+  }
+
+  return (
+    <div className="game">
+      <header className="topbar">
+        <h1>Scrabble</h1>
+        <div className="topbar-tools">
+          <div className="header-extras" />
+          <button type="button" className="button button-primary" onClick={() => setNewGameOpen(true)}>
+            Neues Spiel
+          </button>
+        </div>
+      </header>
+      <main className="game-main">
+        <section className="stage">
+          <div className="stage-board">
+            {status === 'loading' ? (
+              <p className="stage-note" role="status">
+                Wortliste wird geladen …
+              </p>
+            ) : null}
+            {status === 'error' ? (
+              <div className="stage-note is-error" role="alert">
+                <p>Die Wortliste konnte nicht geladen werden.</p>
+                <button type="button" className="button button-primary" onClick={model.retry}>
+                  Erneut versuchen
+                </button>
+              </div>
+            ) : null}
+            <PlayArea
+              board={game.board}
+              placement={placement}
+              onPlacementChange={model.setPlacement}
+              highlights={boardHighlights(game, lastRejection)}
+              disabled={locked || status !== 'ready'}
+            />
+          </div>
+          <Controls
+            preview={preview}
+            lastRejection={lastRejection}
+            canConfirm={yourTurn && placement.pending.length > 0}
+            canRecall={yourTurn && placement.pending.length > 0}
+            canShuffle={yourTurn}
+            canPass={yourTurn}
+            canExchange={yourTurn && !exchangeBlocked}
+            exchangeTitle={
+              exchangeBlocked
+                ? `Tauschen geht erst ab ${MIN_BAG_FOR_EXCHANGE} Steinen im Beutel.`
+                : undefined
+            }
+            onConfirm={model.confirmMove}
+            onRecall={model.recall}
+            onShuffle={model.shuffle}
+            onExchange={openExchange}
+            onPass={() => setPassOpen(true)}
+          />
+        </section>
+        <aside className="sidebar">
+          <ScorePanel game={game} thinking={thinking} />
+          <BagPanel game={game} />
+          <MoveLog history={game.history} />
+        </aside>
+      </main>
+      {newGameOpen ? (
+        <NewGameDialog
+          initialDifficulty={game.difficulty}
+          warn={game.history.length > 0}
+          onStart={startGame}
+          onClose={() => setNewGameOpen(false)}
+        />
+      ) : null}
+      {passOpen ? (
+        <PassDialog
+          onConfirm={() => {
+            model.pass()
+            setPassOpen(false)
+          }}
+          onCancel={() => setPassOpen(false)}
+        />
+      ) : null}
+      {exchangeOpen ? (
+        <ExchangeDialog
+          slots={rackSlots(placement)}
+          onConfirm={(slotIds) => {
+            model.exchange(slotIds)
+            setExchangeOpen(false)
+          }}
+          onCancel={() => setExchangeOpen(false)}
+        />
+      ) : null}
+      {gameOverOpen && game.result ? (
+        <GameOverDialog
+          game={game}
+          onNewGame={() => {
+            setGameOverOpen(false)
+            setNewGameOpen(true)
+          }}
+          onClose={() => setGameOverOpen(false)}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function boardHighlights(game: GameState, lastRejection: RejectionReason | null): BoardHighlight[] {
+  const highlights: BoardHighlight[] = []
+  const last = lastComputerCells(game)
+  if (last.length > 0) highlights.push({ kind: 'last', cells: last })
+  const errors = rejectionCells(lastRejection)
+  if (errors.length > 0) highlights.push({ kind: 'error', cells: errors })
+  return highlights
+}
+
+/** Bleibt stehen, bis der Mensch einen Zug bestätigt oder der Computer neu legt. */
+function lastComputerCells(game: GameState): Cell[] {
+  let cells: Cell[] = []
+  for (const record of game.history) {
+    if (record.type !== 'play') continue
+    if (record.player === 'human') {
+      cells = []
+      continue
+    }
+    cells = record.move.placements.map((placement) => ({ row: placement.row, col: placement.col }))
+  }
+  return cells
+}
+
+function rejectionCells(reason: RejectionReason | null): Cell[] {
+  if (!reason) return []
+  if (reason.code === 'OCCUPIED' || reason.code === 'GAP') return reason.cells
+  if (reason.code === 'INVALID_WORD') {
+    const cells: Cell[] = []
+    for (const word of reason.words) {
+      for (const cell of word.cells) cells.push({ row: cell.row, col: cell.col })
+    }
+    return cells
+  }
+  return []
+}

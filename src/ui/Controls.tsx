@@ -1,0 +1,97 @@
+import type { RejectionReason } from '../engine/types.ts'
+import { rejectionMessage } from './messages.ts'
+import type { MovePreview } from './useGame.ts'
+
+export function Controls({
+  preview,
+  lastRejection,
+  canConfirm,
+  canRecall,
+  canShuffle,
+  canPass,
+  canExchange,
+  exchangeTitle,
+  onConfirm,
+  onRecall,
+  onShuffle,
+  onExchange,
+  onPass,
+}: {
+  preview: MovePreview
+  lastRejection: RejectionReason | null
+  canConfirm: boolean
+  canRecall: boolean
+  canShuffle: boolean
+  canPass: boolean
+  canExchange: boolean
+  exchangeTitle?: string
+  onConfirm(): void
+  onRecall(): void
+  onShuffle(): void
+  onExchange(): void
+  onPass(): void
+}) {
+  return (
+    <div className="actions" data-tour="actions">
+      <div className="actions-buttons">
+        <button type="button" className="button button-primary" disabled={!canConfirm} onClick={onConfirm}>
+          Zug bestätigen
+        </button>
+        <button type="button" className="button" disabled={!canRecall} onClick={onRecall}>
+          Zurücknehmen
+        </button>
+        <button type="button" className="button" disabled={!canShuffle} onClick={onShuffle}>
+          Mischen
+        </button>
+        <span className="button-wrap" title={exchangeTitle}>
+          <button
+            type="button"
+            className="button"
+            disabled={!canExchange}
+            title={exchangeTitle}
+            onClick={onExchange}
+          >
+            Tauschen
+          </button>
+        </span>
+        <button type="button" className="button" disabled={!canPass} onClick={onPass}>
+          Passen
+        </button>
+      </div>
+      <Preview preview={preview} lastRejection={lastRejection} />
+    </div>
+  )
+}
+
+function Preview({
+  preview,
+  lastRejection,
+}: {
+  preview: MovePreview
+  lastRejection: RejectionReason | null
+}) {
+  if (lastRejection) {
+    return (
+      <p className="preview is-alert" role="alert">
+        {rejectionMessage(lastRejection)}
+      </p>
+    )
+  }
+  if (preview.kind === 'valid') {
+    const words = preview.words.map((word) => word.text).join(', ')
+    const points = preview.score.total
+    const unit = points === 1 ? 'Punkt' : 'Punkte'
+    const bonus =
+      preview.score.bingoBonus > 0 ? `, inklusive ${preview.score.bingoBonus} Bonus` : ''
+    return (
+      <p className="preview is-valid">
+        {words} = {points} {unit}
+        {bonus}
+      </p>
+    )
+  }
+  if (preview.kind === 'invalid') {
+    return <p className="preview is-invalid">{rejectionMessage(preview.reason)}</p>
+  }
+  return null
+}
