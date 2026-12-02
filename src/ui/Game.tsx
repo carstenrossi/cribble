@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { MIN_BAG_FOR_EXCHANGE } from '../engine/types.ts'
 import type { Cell, GameState, RejectionReason } from '../engine/types.ts'
+import { GuidePanel } from '../guide/GuidePanel.tsx'
+import { GuideToggle } from '../guide/GuideToggle.tsx'
+import { RulesSummary } from '../guide/RulesSummary.tsx'
+import { Tour } from '../guide/Tour.tsx'
+import { currentHint } from '../guide/hints.ts'
+import { useAutoTour, useGuide } from '../guide/useGuide.ts'
 import { BagPanel } from './BagPanel.tsx'
 import type { BoardHighlight } from './Board.tsx'
 import { Controls } from './Controls.tsx'
@@ -25,12 +31,34 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
     rng: deps?.rng,
     computerDelayMs: deps?.computerDelayMs,
   })
-  const { status, game, placement, preview, lastRejection, thinking, resumed } = model
+  const { status, game, placement, preview, lastRejection, thinking, resumed, dict } = model
   const [newGameOpen, setNewGameOpen] = useState(false)
   const [passOpen, setPassOpen] = useState(false)
   const [exchangeOpen, setExchangeOpen] = useState(false)
   const [gameOverOpen, setGameOverOpen] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState(false)
   const autoOpened = useRef(false)
+  const guide = useGuide(deps?.storage)
+  useAutoTour({
+    enabled: guide.enabled,
+    tourSeen: guide.tourSeen,
+    tourStep: guide.tourStep,
+    startTour: guide.startTour,
+    status,
+    newGameOpen,
+  })
+  const modalOpen = newGameOpen || passOpen || exchangeOpen || gameOverOpen || rulesOpen
+  const hint = guide.enabled
+    ? currentHint({
+        status,
+        game,
+        preview,
+        lastRejection,
+        thinking,
+        placedCount: placement.pending.length,
+        rack: game.players.human.rack,
+      })
+    : null
 
   useEffect(() => {
     if (status !== 'ready' || resumed || autoOpened.current) return
@@ -64,13 +92,23 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
       <header className="topbar">
         <h1>Scrabble</h1>
         <div className="topbar-tools">
-          <div className="header-extras" />
+          <div className="header-extras">
+            <GuideToggle enabled={guide.enabled} onChange={guide.setEnabled} />
+          </div>
           <button type="button" className="button button-primary" onClick={() => setNewGameOpen(true)}>
             Neues Spiel
           </button>
         </div>
       </header>
-      <main className="game-main">
+      <main className={guide.enabled ? 'game-main has-guide' : 'game-main'}>
+        {guide.enabled && hint ? (
+          <GuidePanel
+            className="guide-slot"
+            hint={hint}
+            onOpenRules={() => setRulesOpen(true)}
+            onStartTour={guide.startTour}
+          />
+        ) : null}
         <section className="stage">
           <div className="stage-board">
             {status === 'loading' ? (
@@ -155,6 +193,17 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
             setNewGameOpen(true)
           }}
           onClose={() => setGameOverOpen(false)}
+        />
+      ) : null}
+      {guide.enabled && rulesOpen ? (
+        <RulesSummary dict={dict} onClose={() => setRulesOpen(false)} />
+      ) : null}
+      {guide.enabled && guide.tourStep !== null && !modalOpen ? (
+        <Tour
+          step={guide.tourStep}
+          onNext={guide.nextStep}
+          onPrev={guide.prevStep}
+          onEnd={guide.endTour}
         />
       ) : null}
     </div>

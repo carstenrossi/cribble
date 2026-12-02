@@ -1,0 +1,264 @@
+.guide-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.2rem 0.15rem 0.2rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #241c14;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.guide-toggle-track {
+  position: relative;
+  width: 2.5rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: #d9cbb6;
+  box-shadow: inset 0 0 0 1px rgba(36, 28, 20, 0.12);
+}
+
+.guide-toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 0.16rem;
+  left: 0.16rem;
+  width: 1.08rem;
+  height: 1.08rem;
+  border-radius: 50%;
+  background: #fffaf3;
+  box-shadow: 0 1px 2px rgba(36, 28, 20, 0.28);
+  transition: transform 0.15s ease;
+}
+
+.guide-toggle.is-on .guide-toggle-track {
+  background: #c4841d;
+}
+
+.guide-toggle.is-on .guide-toggle-track::after {
+  transform: translateX(1.1rem);
+}
+
+.guide-panel {
+  background: #fff8e8;
+  border-color: #e6c98a;
+  box-shadow: inset 3px 0 0 #c4841d;
+}
+
+.guide-hint-title {
+  margin: 0 0 0.2rem;
+  font-weight: 750;
+  color: #8a5a10;
+}
+
+.guide-hint-text {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.guide-extra {
+  margin-top: 0.55rem;
+}
+
+.guide-extra-tip {
+  padding-top: 0.15rem;
+}
+
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+}
+
+.tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+
+.tour-shade {
+  position: fixed;
+  background: rgba(28, 22, 16, 0.58);
+  pointer-events: auto;
+}
+
+.tour-shade-full {
+  inset: 0;
+}
+
+.tour-spot {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px #e6b325;
+  pointer-events: none;
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 2;
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 20px));
+  max-height: calc(100vh - 20px);
+  overflow: auto;
+  padding: 0.9rem 1rem 0.85rem;
+  background: #fffaf3;
+  color: #241c14;
+  border: 2px solid #e6c98a;
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+}
+
+.tour-kicker {
+  margin: 0 0 0.2rem;
+  color: #8a5a10;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.tour-card h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.15rem;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.tour-text {
+  margin: 0 0 0.8rem;
+  line-height: 1.45;
+}
+
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.tour-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rules-dialog {
+  width: min(40rem, 100%);
+}
+
+.rules-close {
+  margin-bottom: 0.85rem;
+}
+
+.rules-points {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.rules-points li {
+  margin: 0.4rem 0;
+  line-height: 1.4;
+}
+
+.rules-heading {
+  margin: 0.2rem 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rules-table th,
+.rules-table td {
+  text-align: left;
+  padding: 0.32rem 0.4rem;
+  border-bottom: 1px solid #efe4d2;
+  vertical-align: top;
+}
+
+.rules-table th {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5c5348;
+}
+
+.premium-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.premium-list li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.45rem 0;
+}
+
+.swatch {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.swatch-dl {
+  background: #b9ddf7;
+  color: #0d3c61;
+}
+
+.swatch-tl {
+  background: #1565c0;
+  color: #fff;
+}
+
+.swatch-dw {
+  background: #f3b2aa;
+  color: #6d1b1b;
+}
+
+.swatch-tw {
+  background: #c62828;
+  color: #fff;
+}
+
+.premium-text {
+  display: block;
+  color: #5c5348;
+  line-height: 1.35;
+}
+
+.rules-twos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0 0 0.4rem;
+}
+
+.rules-twos span {
+  padding: 0.12rem 0.38rem;
+  background: #f6efe3;
+  border-radius: 4px;
+  font-weight: 750;
+  font-size: 0.88rem;
+}

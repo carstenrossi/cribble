@@ -53,8 +53,8 @@ function activeGame(over: Partial<GameState> = {}): GameState {
   }
 }
 
-function renderGame(game: GameState) {
-  const storage = memoryStorage()
+function renderGame(game: GameState, storage = memoryStorage()) {
+  if (storage.getItem('scrabble.tour.v1') === null) storage.setItem('scrabble.tour.v1', '1')
   saveGame(storage, game)
   const createAi = (): AiClient => ({
     ready: Promise.resolve(),
@@ -162,5 +162,20 @@ describe('Game', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Brett ansehen' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.querySelector('[data-tour="board"]')).not.toBeNull()
+  })
+
+  it('zeigt das Guide-Panel nur, wenn der Guide an ist', async () => {
+    const storage = memoryStorage()
+    storage.setItem('scrabble.guide.v1', '0')
+    renderGame(activeGame(), storage)
+    await ready()
+    const toggle = screen.getByRole('switch', { name: 'Guide' })
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(document.querySelector('.guide-panel')).toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelector('.guide-panel')?.textContent).toContain('Regeln')
+    fireEvent.click(toggle)
+    expect(document.querySelector('.guide-panel')).toBeNull()
   })
 })

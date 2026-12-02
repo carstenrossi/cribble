@@ -10,11 +10,13 @@ export function Dialog({
   title,
   onClose,
   children,
+  className,
 }: {
   titleId: string
   title: string
   onClose(): void
   children: ReactNode
+  className?: string
 }) {
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -57,7 +59,7 @@ export function Dialog({
       }}
     >
       <div
-        className="dialog"
+        className={className ? `dialog ${className}` : 'dialog'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
