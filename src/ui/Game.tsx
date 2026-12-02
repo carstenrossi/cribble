@@ -7,6 +7,7 @@ import { RulesSummary } from '../guide/RulesSummary.tsx'
 import { Tour } from '../guide/Tour.tsx'
 import { currentHint } from '../guide/hints.ts'
 import { useAutoTour, useGuide } from '../guide/useGuide.ts'
+import { useGuideExtras } from '../guide/useGuideExtras.tsx'
 import { BagPanel } from './BagPanel.tsx'
 import type { BoardHighlight } from './Board.tsx'
 import { Controls } from './Controls.tsx'
@@ -48,6 +49,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
     newGameOpen,
   })
   const modalOpen = newGameOpen || passOpen || exchangeOpen || gameOverOpen || rulesOpen
+  const extras = useGuideExtras(model, guide.enabled)
   const hint = guide.enabled
     ? currentHint({
         status,
@@ -107,6 +109,8 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
             hint={hint}
             onOpenRules={() => setRulesOpen(true)}
             onStartTour={guide.startTour}
+            explanation={extras.explanation}
+            tip={extras.tip}
           />
         ) : null}
         <section className="stage">
@@ -128,7 +132,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
               board={game.board}
               placement={placement}
               onPlacementChange={model.setPlacement}
-              highlights={boardHighlights(game, lastRejection)}
+              highlights={[...boardHighlights(game, lastRejection), ...extras.highlights]}
               disabled={locked || status !== 'ready'}
             />
           </div>

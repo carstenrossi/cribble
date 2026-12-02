@@ -228,6 +228,11 @@ function makeRoom(element: HTMLElement, card: HTMLElement, vw: number, vh: numbe
   }
 
   let cardHeight = height
+  const room = vh - rect.height - GAP - PAD * 2
+  if (room >= 160 && cardHeight > room) {
+    card.style.maxHeight = `${Math.floor(room)}px`
+    cardHeight = card.offsetHeight || room
+  }
   let desiredBottom = vh - cardHeight - GAP - PAD
   const minVisible = 72
   if (desiredBottom < minVisible) {

@@ -1,6 +1,6 @@
 import type { Premium } from '../engine/types.ts'
 import type { RejectionExplanation, ScoreExplanation as ScoreModel, ScorePart, TurnExplanation } from './explain.ts'
-import { BLANK_CHIP_LABEL, PREMIUM_LABEL } from './explainTexts.ts'
+import { BLANK_CHIP_LABEL, PREMIUM_LABEL } from './texts.ts'
 import './explain.css'
 
 export function ScoreExplanation({

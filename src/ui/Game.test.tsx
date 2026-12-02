@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { AiClient } from '../aiClient.ts'
 import { createEmptyBoard } from '../engine/board.ts'
 import { buildTrie } from '../engine/trie.ts'
-import type { GameState } from '../engine/types.ts'
+import type { GameState, GeneratedMove } from '../engine/types.ts'
 import { Game } from './Game.tsx'
 import { saveGame } from './storage.ts'
 
@@ -53,13 +53,17 @@ function activeGame(over: Partial<GameState> = {}): GameState {
   }
 }
 
-function renderGame(game: GameState, storage = memoryStorage()) {
+function renderGame(
+  game: GameState,
+  storage = memoryStorage(),
+  hint: AiClient['hint'] = async () => null,
+) {
   if (storage.getItem('scrabble.tour.v1') === null) storage.setItem('scrabble.tour.v1', '1')
   saveGame(storage, game)
   const createAi = (): AiClient => ({
     ready: Promise.resolve(),
     bestMove: async () => ({ type: 'pass' }),
-    hint: async () => null,
+    hint,
     dispose() {},
   })
   return render(
@@ -177,5 +181,86 @@ describe('Game', () => {
     expect(document.querySelector('.guide-panel')?.textContent).toContain('Regeln')
     fireEvent.click(toggle)
     expect(document.querySelector('.guide-panel')).toBeNull()
+  })
+
+  it('erklärt Ablehnung und Wertung und legt einen Tipp über drei Stufen', async () => {
+    const hintMove: GeneratedMove = {
+      score: 10,
+      move: {
+        placements: [
+          { row: 7, col: 6, letter: 'H', blank: false },
+          { row: 7, col: 7, letter: 'A', blank: false },
+          { row: 7, col: 8, letter: 'U', blank: false },
+          { row: 7, col: 9, letter: 'S', blank: false },
+        ],
+      },
+      words: [
+        {
+          text: 'HAUS',
+          direction: 'across',
+          cells: [
+            { row: 7, col: 6, letter: 'H', blank: false, isNew: true },
+            { row: 7, col: 7, letter: 'A', blank: false, isNew: true },
+            { row: 7, col: 8, letter: 'U', blank: false, isNew: true },
+            { row: 7, col: 9, letter: 'S', blank: false, isNew: true },
+          ],
+        },
+      ],
+    }
+    renderGame(activeGame(), memoryStorage(), async () => hintMove)
+    await ready()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stein H' }))
+    fireEvent.click(cell(7, 6))
+    fireEvent.click(screen.getByRole('button', { name: 'Zug bestätigen' }))
+    expect(screen.getByRole('heading', { name: 'Die Mitte fehlt' })).toBeTruthy()
+    expect(cell(7, 7).className).toContain('hl-error')
+    expect(document.querySelector('.preview.is-alert')?.textContent).toContain(
+      'Der erste Zug muss über das Mittelfeld gehen.',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurücknehmen' }))
+    const steps = [
+      ['H', 7, 6],
+      ['A', 7, 7],
+      ['U', 7, 8],
+      ['S', 7, 9],
+    ] as const
+    for (const [letter, row, col] of steps) {
+      fireEvent.click(screen.getByRole('button', { name: `Stein ${letter}` }))
+      fireEvent.click(cell(row, col))
+    }
+    expect(screen.getByRole('heading', { name: 'So wird gerechnet' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Die Mitte fehlt' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurücknehmen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tipp' }))
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Wo' })).toBeTruthy()
+    })
+    expect(screen.getByText(/Schau dir die Gegend um/)).toBeTruthy()
+    expect(cell(6, 5).className).toContain('hl-hint')
+    expect(cell(0, 0).className).not.toContain('hl-hint')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mehr verraten' }))
+    expect(screen.getByRole('heading', { name: 'Womit' })).toBeTruthy()
+    const mid = document.querySelector('.guide-tip')?.textContent ?? ''
+    expect(mid).toContain('A, H, S und U')
+    expect(mid).not.toContain('HAUS')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mehr verraten' }))
+    expect(screen.getByRole('button', { name: 'Für mich legen' })).toBeTruthy()
+    expect(document.querySelector('.guide-tip')?.textContent).toContain(
+      'Es gibt vielleicht noch bessere Züge.',
+    )
+    expect(cell(6, 5).className).not.toContain('hl-hint')
+    expect(cell(7, 6).className).toContain('hl-hint')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Für mich legen' }))
+    for (const [letter, row, col] of steps) {
+      const label = cell(row, col).getAttribute('aria-label') ?? ''
+      expect(cell(row, col).getAttribute('data-pending')).toBe('true')
+      expect(label).toContain(`Stein ${letter}`)
+    }
   })
 })

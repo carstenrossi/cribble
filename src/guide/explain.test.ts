@@ -439,6 +439,23 @@ describe('explainTurn', () => {
     expect(turn.cells).toHaveLength(3)
   })
 
+  it('erklärt einen gespeicherten Zug, der nur den Worttext hat', () => {
+    const turn = explainTurn({
+      type: 'play',
+      player: 'computer',
+      move: { placements: [place(7, 7, 'K')] },
+      score: {
+        words: [{ text: 'KERNE' }],
+        bingoBonus: 0,
+        total: 12,
+      } as ScoreBreakdown,
+    })
+    expect(turn.title).toBe('Der Computer hat KERNE gelegt')
+    expect(turn.text).toBe('Dafür gibt es 12 Punkte.')
+    expect(turn.score).toBeNull()
+    expect(turn.cells).toEqual([{ row: 7, col: 7 }])
+  })
+
   it('erklärt Tauschen in Einzahl und Mehrzahl', () => {
     const one = explainTurn({ type: 'exchange', player: 'human', count: 1 })
     expect(one.title).toBe('Du hast 1 Stein getauscht')

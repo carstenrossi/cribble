@@ -33,7 +33,7 @@ import {
   rejectionSingleTile,
   rejectionTilesNotInRack,
   resultCopy,
-} from './explainTexts.ts'
+} from './texts.ts'
 
 const COLUMNS = 'ABCDEFGHIJKLMNO'
 
@@ -154,13 +154,11 @@ export interface TurnExplanation {
 export function explainTurn(record: TurnRecord): TurnExplanation {
   switch (record.type) {
     case 'play': {
-      const score = explainScore(record.score)
-      const copy = playCopy(
-        record.player,
-        score.words[0]?.word ?? '',
-        score.words.slice(1).map((word) => word.word),
-        record.score.total,
-      )
+      const score = hasScoreDetail(record.score) ? explainScore(record.score) : null
+      const names = score
+        ? score.words.map((word) => word.word)
+        : record.score.words.map((word) => word.text)
+      const copy = playCopy(record.player, names[0] ?? '', names.slice(1), record.score.total)
       return {
         title: copy.title,
         text: copy.text,
@@ -197,6 +195,11 @@ export function explainResult(game: GameState): { title: string; text: string } 
     computerScore: game.players.computer.score,
     winner: result.winner,
   })
+}
+
+/** Ältere Spielstände speichern bei einem Zug nur den Worttext, ohne Felder. */
+function hasScoreDetail(score: ScoreBreakdown): boolean {
+  return score.words.every((word) => Array.isArray(word.cells))
 }
 
 function toPart(cell: ScoredCell): ScorePart {
