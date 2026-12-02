@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { tourSteps } from './texts.ts'
 
-export const GUIDE_STORAGE_KEY = 'scrabble.guide.v1'
-export const TOUR_STORAGE_KEY = 'scrabble.tour.v1'
+export const GUIDE_STORAGE_KEY = 'cribble.guide.v1'
+export const TOUR_STORAGE_KEY = 'cribble.tour.v1'
 
 export interface GuideController {
   enabled: boolean

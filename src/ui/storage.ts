@@ -1,7 +1,7 @@
 import type { Difficulty, GameState } from '../engine/types.ts'
 
-export const GAME_STORAGE_KEY = 'scrabble.game.v1'
-export const DIFFICULTY_STORAGE_KEY = 'scrabble.difficulty.v1'
+export const GAME_STORAGE_KEY = 'cribble.game.v1'
+export const DIFFICULTY_STORAGE_KEY = 'cribble.difficulty.v1'
 
 export function saveGame(storage: Storage, game: GameState): void {
   storage.setItem(GAME_STORAGE_KEY, JSON.stringify(game))

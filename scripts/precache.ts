@@ -21,11 +21,11 @@ export function precacheManifest(files: readonly PrecacheFile[]): { cacheName: s
     .update(ordered.map((file) => `${file.path}\n${file.hash}`).join('\n'))
     .digest('hex')
     .slice(0, 16)
-  return { cacheName: `agnas-${fingerprint}`, urls }
+  return { cacheName: `cribble-${fingerprint}`, urls }
 }
 
 export function renderServiceWorker(cacheName: string, urls: readonly string[]): string {
-  return `/* AGNAS: beim Build erzeugt. */
+  return `/* Cribble: beim Build erzeugt. */
 const CACHE = ${JSON.stringify(cacheName)}
 const PRECACHE = ${JSON.stringify(urls)}
 

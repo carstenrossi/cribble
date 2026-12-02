@@ -58,7 +58,7 @@ function renderGame(
   storage = memoryStorage(),
   hint: AiClient['hint'] = async () => null,
 ) {
-  if (storage.getItem('scrabble.tour.v1') === null) storage.setItem('scrabble.tour.v1', '1')
+  if (storage.getItem('cribble.tour.v1') === null) storage.setItem('cribble.tour.v1', '1')
   saveGame(storage, game)
   const createAi = (): AiClient => ({
     ready: Promise.resolve(),
@@ -170,7 +170,7 @@ describe('Game', () => {
 
   it('zeigt das Guide-Panel nur, wenn der Guide an ist', async () => {
     const storage = memoryStorage()
-    storage.setItem('scrabble.guide.v1', '0')
+    storage.setItem('cribble.guide.v1', '0')
     renderGame(activeGame(), storage)
     await ready()
     const toggle = screen.getByRole('switch', { name: 'Guide' })

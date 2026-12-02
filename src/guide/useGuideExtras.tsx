@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { BoardHighlight } from '../ui/Board.tsx'
 import type { GameController } from '../ui/useGame.ts'
-import { explainRejection, explainResult, explainScore, explainTurn } from './explain.ts'
+import { explainRejection, explainScore, explainTurn } from './explain.ts'
 import { RejectionCard, ScoreExplanation, TurnCard } from './ScoreExplanation.tsx'
 import { TipCard } from './TipCard.tsx'
 import { noMoveTip, placeTip, tipView } from './tip.ts'
@@ -80,18 +80,8 @@ function GuideExplanation({ model }: { model: GameController }) {
     )
   }
 
-  if (game.result) {
-    const result = explainResult(game)
-    if (result) {
-      return (
-        <section className="ex-card">
-          <h3 className="ex-title">{result.title}</h3>
-          <p className="ex-text">{result.text}</p>
-        </section>
-      )
-    }
-  }
-
+  // Bei Spielende erklärt die Hinweisleiste die Schlussverrechnung; die Karte
+  // zeigt weiter den letzten Zug, damit nichts doppelt steht.
   const last = game.history[game.history.length - 1]
   if (!last) return null
   const earlier = last.player === 'computer' ? previousHuman(game.history) : null

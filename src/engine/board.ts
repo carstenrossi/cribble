@@ -1,3 +1,8 @@
+/**
+ * Steinwerte, Steinverteilung und Prämienfelder: die öffentlich dokumentierte
+ * Verteilung der deutschsprachigen Ausgabe (102 Steine) und das übliche Brett
+ * mit 15 × 15 Feldern. Siehe NOTICE.md.
+ */
 import { BOARD_SIZE, CENTER } from './types.ts'
 import type { Board, Move, PlacedTile, Premium, Tile } from './types.ts'
 

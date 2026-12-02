@@ -20,7 +20,7 @@ async function listFiles(dir: string): Promise<string[]> {
 export function serviceWorkerPlugin(): Plugin {
   let outDir = ''
   return {
-    name: 'agnas-service-worker',
+    name: 'cribble-service-worker',
     apply: 'build',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir)

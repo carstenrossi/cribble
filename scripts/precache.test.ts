@@ -11,7 +11,7 @@ describe('precacheManifest', () => {
   it('baut relative URLs und einen Hash über die Datei-Hashes', () => {
     const first = precacheManifest(files)
     expect(first.urls).toEqual(['./assets/app.js', './dict.txt.gz', './index.html'])
-    expect(first.cacheName).toMatch(/^agnas-[a-f0-9]{16}$/)
+    expect(first.cacheName).toMatch(/^cribble-[a-f0-9]{16}$/)
 
     const changed = precacheManifest([
       { path: 'index.html', hash: 'aaa' },
@@ -31,12 +31,12 @@ describe('precacheManifest', () => {
 
 describe('renderServiceWorker', () => {
   it('nimmt die Precache-Liste auf und wartet mit skipWaiting auf die Nachricht', () => {
-    const source = renderServiceWorker('agnas-abc', [
+    const source = renderServiceWorker('cribble-abc', [
       './index.html',
       './dict.txt.gz',
       './assets/ai.worker-test.js',
     ])
-    expect(source).toContain('agnas-abc')
+    expect(source).toContain('cribble-abc')
     expect(source).toContain('./index.html')
     expect(source).toContain('./dict.txt.gz')
     expect(source).toContain('./assets/ai.worker-test.js')

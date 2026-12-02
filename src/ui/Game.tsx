@@ -8,6 +8,8 @@ import { Tour } from '../guide/Tour.tsx'
 import { currentHint } from '../guide/hints.ts'
 import { useAutoTour, useGuide } from '../guide/useGuide.ts'
 import { useGuideExtras } from '../guide/useGuideExtras.tsx'
+import { InstallButton } from '../pwa/InstallButton.tsx'
+import { AboutDialog } from './AboutDialog.tsx'
 import { BagPanel } from './BagPanel.tsx'
 import type { BoardHighlight } from './Board.tsx'
 import { Controls } from './Controls.tsx'
@@ -38,6 +40,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
   const [exchangeOpen, setExchangeOpen] = useState(false)
   const [gameOverOpen, setGameOverOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const autoOpened = useRef(false)
   const guide = useGuide(deps?.storage)
   useAutoTour({
@@ -48,7 +51,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
     status,
     newGameOpen,
   })
-  const modalOpen = newGameOpen || passOpen || exchangeOpen || gameOverOpen || rulesOpen
+  const modalOpen = newGameOpen || passOpen || exchangeOpen || gameOverOpen || rulesOpen || aboutOpen
   const extras = useGuideExtras(model, guide.enabled)
   const hint = guide.enabled
     ? currentHint({
@@ -92,11 +95,12 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
   return (
     <div className="game">
       <header className="topbar">
-        <h1>Scrabble</h1>
+        <h1>Cribble</h1>
         <div className="topbar-tools">
           <div className="header-extras">
             <GuideToggle enabled={guide.enabled} onChange={guide.setEnabled} />
           </div>
+          <InstallButton />
           <button type="button" className="button button-primary" onClick={() => setNewGameOpen(true)}>
             Neues Spiel
           </button>
@@ -160,6 +164,12 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
           <ScorePanel game={game} thinking={thinking} />
           <BagPanel game={game} />
           <MoveLog history={game.history} />
+          <footer className="credits-line">
+            <button type="button" className="credits-link" onClick={() => setAboutOpen(true)}>
+              Quellen und Lizenzen
+            </button>
+            <span lang="en">Not affiliated with Hasbro or Mattel.</span>
+          </footer>
         </aside>
       </main>
       {newGameOpen ? (
@@ -199,6 +209,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
           onClose={() => setGameOverOpen(false)}
         />
       ) : null}
+      {aboutOpen ? <AboutDialog onClose={() => setAboutOpen(false)} /> : null}
       {guide.enabled && rulesOpen ? (
         <RulesSummary dict={dict} onClose={() => setRulesOpen(false)} />
       ) : null}

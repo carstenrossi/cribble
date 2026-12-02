@@ -1,32 +1,100 @@
-# React + TypeScript + Vite
+# Cribble
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**The word game that makes you cry.** Ein deutsches Wortlegespiel für eine Person gegen den Computer, mit einem Guide für alle, die so ein Spiel noch nie gespielt haben.
 
-Currently, two official plugins are available:
+Not affiliated with Hasbro or Mattel.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+![Cribble-Icon](public/icons/icon-192.png)
 
-## React Compiler
+## Spielen
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**[carstenrossi.github.io/cribble](https://carstenrossi.github.io/cribble/)**
 
-## Expanding the Oxlint configuration
+Link öffnen, fertig. Es gibt nichts zu installieren und kein Konto. Das Spiel läuft ganz im Browser, schickt keine Daten irgendwohin und merkt sich den Spielstand auf deinem Gerät.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+### Als App installieren
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+Wer mag, legt Cribble wie eine App ab. Danach läuft es auch ohne Internet.
+
+- **Computer (Chrome, Edge):** oben im Spiel auf „Installieren“ klicken.
+- **Android:** im Spiel auf „Installieren“ tippen.
+- **iPhone und iPad (Safari):** Teilen-Symbol antippen, dann „Zum Home-Bildschirm“.
+
+## Was drin ist
+
+- **Brett und Regeln:** 15 × 15 Felder, 102 Steine in deutscher Verteilung mit Ä, Ö und Ü, Prämienfelder, 50 Punkte Bonus für alle sieben Steine, Tauschen, Passen und Schlussverrechnung.
+- **Wortliste:** rund 590.000 deutsche Wörter samt gebeugter Formen. Eigennamen und Abkürzungen gelten nicht. ß wird als SS gelegt.
+- **Computer-Gegner in drei Stufen:** Er spielt mit echten Steinen aus demselben Beutel. Je Stufe kennt er einen anderen Wortschatz: auf „Leicht“ nur geläufige Wörter, auf „Mittel“ auch gebräuchliche, auf „Schwer“ alle. Zusätzlich wählt er auf den unteren Stufen nicht den besten Zug.
+- **Guide, zuschaltbar:**
+  - eine Tour durch Brett, Bank und Regeln,
+  - ein Hinweis zu jeder Spielsituation,
+  - Erklärungen, warum ein Zug nicht gilt, mit markierten Feldern,
+  - die Punkterechnung Schritt für Schritt, auch für die Züge des Computers,
+  - ein Tipp in drei Stufen: erst die Gegend, dann die Steine, dann der ganze Zug,
+  - die Regeln in Kurzform mit allen gültigen Wörtern aus zwei Buchstaben.
+- **Bedienung:** Steine antippen oder ziehen, auf Computer und Tablet.
+
+## Entwickeln
+
+Voraussetzung ist Node.js 22.
+
+```bash
+npm install
+npm run dev        # Entwicklungsserver
+npm test           # Tests
+npm run build      # fertiger, statischer Ordner in dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Die Wortdatei `public/dict.txt.gz` liegt fertig im Repository. Neu erzeugen lässt sie sich mit `npm run dict`; das Skript lädt dafür die beiden Quellen in den Ordner `.cache`.
+
+Bei jedem Push nach `main` prüft, testet und baut GitHub Actions das Spiel und veröffentlicht es auf GitHub Pages (`.github/workflows/pages.yml`).
+
+### Aufbau
+
+| Ordner | Inhalt |
+|---|---|
+| `src/engine` | die gesamte Spiellogik ohne Oberfläche: Brett, Beutel, Zugprüfung, Wertung, Spielablauf, Wortbaum, Zuggenerator, Computer-Gegner |
+| `src/ui` | Oberfläche und Spielzustand |
+| `src/guide` | der Guide; alle seine Texte stehen in `src/guide/texts.ts` |
+| `src/pwa` | Installation und Offline-Betrieb |
+| `scripts` | Erzeugung der Wortdatei und des Service Workers |
+| `docs/CONTRACT.md` | die Schnittstellen zwischen den Teilen |
+
+Oberfläche und Guide rechnen nichts selbst nach. Sie stellen dar, was die Spiellogik liefert: Ablehnungsgründe als Codes und die Wertung als Aufschlüsselung je Stein.
+
+### Messwerte
+
+Gemessen am 3. Dezember 2026 auf einem MacBook, lokal:
+
+| Was | Wert |
+|---|---|
+| Wortdatei | 1,57 MB (gzip) |
+| Wortliste laden, entpacken und Wortbaum bauen | 0,12 s |
+| Speicher des Wortbaums | rund 9 MB je Instanz (Seite und Computer-Gegner halten je eine) |
+| Alle Züge einer Stellung finden | bis 18 ms, mit zwei Blankos rund 240 ms |
+| Antwort des Computers im Spiel | im Mittel 1,0 s, darin 0,7 s bewusste Pause |
+| Tipp des Guides | im Mittel 0,3 s |
+| Tests | 275 |
+
+Der Zuggenerator wird in den Tests gegen eine Brute-Force-Suche geprüft: In gespielten Stellungen müssen beide genau dieselben Züge finden.
+
+## Bekannte Grenzen
+
+- Die Wortliste ist nicht die offizielle Turnierliste. Einzelne Wörter gelten hier, die dort fehlen, und umgekehrt.
+- Die Worthäufigkeiten stammen aus Film-Untertiteln. Deshalb hält der Computer auf „Leicht“ auch kurze Ausrufe wie OHA oder EH für geläufig.
+- Der Computer plant nicht voraus. Er bewertet weder die Steine, die er behält, noch das Endspiel.
+- Es gibt keinen Mehrspieler-Modus.
+
+## Quellen und Lizenzen
+
+- **Eigener Code:** © 2026 Carsten Rossi, [PolyForm Noncommercial License 1.0.0](LICENSE.md). Nutzen, Ändern und Weitergeben sind für nicht kommerzielle Zwecke erlaubt.
+- **Wortliste:** [enz/german-wordlist](https://github.com/enz/german-wordlist), CC0 1.0.
+- **Worthäufigkeiten:** [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) von Hermit Dave (Korpus OpenSubtitles2018), CC BY-SA 4.0. Die daraus abgeleitete Datei `public/dict.txt.gz` steht ebenfalls unter CC BY-SA 4.0.
+- **Zuggenerator:** eigene Umsetzung nach A. W. Appel und G. J. Jacobson, „The World's Fastest Scrabble Program“, Communications of the ACM 31(5), 1988.
+- **Software:** React und Vite, beide MIT-Lizenz.
+
+Das vollständige Verzeichnis mit Markenhinweis steht in [NOTICE.md](NOTICE.md). Im Spiel findet es sich unter „Quellen und Lizenzen“.
+
+## Kontakt
+
+Fehler, Wünsche und strittige Wörter bitte als [Issue](https://github.com/carstenrossi/cribble/issues) melden.

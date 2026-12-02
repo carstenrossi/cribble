@@ -24,6 +24,10 @@ interface StackTile {
 }
 
 /**
+ * Quelle des Verfahrens: A. W. Appel, G. J. Jacobson, „The World's Fastest
+ * Scrabble Program“, Communications of the ACM 31(5), 1988, S. 572–578.
+ * Eigene Umsetzung, kein fremder Code. Siehe NOTICE.md.
+ *
  * Alle legalen Züge nach Appel/Jacobson: je Zeile Ankerfelder suchen, links davon
  * einen Wortanfang aus der Bank aufbauen, nach rechts über den Trie verlängern.
  * Kreuzprüfungen schränken je leerem Feld die Buchstaben ein, die mit den Steinen

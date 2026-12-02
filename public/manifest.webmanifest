@@ -1,6 +1,6 @@
 {
-  "name": "AGNAS",
-  "short_name": "AGNAS",
+  "name": "Cribble",
+  "short_name": "Cribble",
   "description": "Deutsches Wortlegespiel gegen den Computer, mit Guide für Einsteiger.",
   "lang": "de",
   "start_url": ".",

@@ -1,6 +1,6 @@
 # Quellen und Lizenzen
 
-AGNAS (A Game, Not A Scrabble) is not affiliated with Hasbro or Mattel.
+Cribble is not affiliated with Hasbro or Mattel.
 
 SCRABBLE ist eine eingetragene Marke. Die Rechte liegen in den USA und Kanada bei Hasbro, Inc., im Rest der Welt bei J. W. Spear & Sons Limited, einer Tochter von Mattel, Inc. Dieses Projekt ist ein unabhängiges, unkommerzielles Wortlegespiel. Es wird von den Rechteinhabern weder betrieben noch unterstützt oder gebilligt, und es verwendet weder deren Logos noch deren Gestaltung.
 

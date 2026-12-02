@@ -1,0 +1,8 @@
+dict.txt.gz
+
+Wortliste: enz/german-wordlist (https://github.com/enz/german-wordlist), CC0 1.0.
+Haeufigkeitsklassen (Ziffer am Zeilenende: 0 gelaeufig, 1 gebraeuchlich, 2 selten): abgeleitet aus
+hermitdave/FrequencyWords (https://github.com/hermitdave/FrequencyWords), Korpus OpenSubtitles2018, CC BY-SA 4.0.
+
+Diese Datei steht unter CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+Zusammenstellung: Cribble, https://github.com/carstenrossi/cribble

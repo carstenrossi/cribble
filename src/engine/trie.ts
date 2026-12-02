@@ -1,6 +1,11 @@
 import { ALPHABET, type Trie, type WordLevel } from './types.ts'
 
 /**
+ * Die geladene Wortdatei (public/dict.txt.gz) verbindet die Wortliste von
+ * enz/german-wordlist (CC0 1.0) mit Häufigkeitsklassen, abgeleitet aus
+ * hermitdave/FrequencyWords (CC BY-SA 4.0). Die Datei steht deshalb unter
+ * CC BY-SA 4.0. Siehe NOTICE.md und scripts/build-dictionary.mjs.
+ *
  * Buchstabenbaum in Typed Arrays, ein Eintrag je Knoten.
  * letters: Bits 0–4 sind der Index in ALPHABET (29 Buchstaben, 5 Bit),
  * Bits 5–6 die Häufigkeitsklasse (0x20 und 0x40), Bit 7 das Wortende (0x80).

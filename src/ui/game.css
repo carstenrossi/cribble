@@ -511,3 +511,92 @@
     padding-inline: 0.7rem;
   }
 }
+
+.credits-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0 0.25rem;
+  font-size: 0.78rem;
+  color: #6b5c48;
+}
+
+.credits-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b4a30;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.credits-link:focus-visible {
+  outline: 2px solid #0b4a30;
+  outline-offset: 2px;
+}
+
+.dialog.dialog-wide {
+  width: min(36rem, 100%);
+}
+
+.about {
+  line-height: 1.45;
+  font-size: 0.95rem;
+}
+
+.about p {
+  margin: 0 0 0.6rem;
+}
+
+.about h3 {
+  margin: 0.9rem 0 0.2rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b5c48;
+}
+
+.about a {
+  color: #0b4a30;
+}
+
+.about-disclaimer {
+  font-weight: 650;
+}
+
+/* Schmale Fenster: Der kurze Hinweis steht über dem Brett, Erklärkarte, Tipp
+   und Knöpfe des Guides darunter. So bleibt das Brett ohne Scrollen sichtbar. */
+@media (max-width: 999px) {
+  .game-main.has-guide .guide-slot {
+    display: contents;
+  }
+
+  .game-main.has-guide .guide-slot > h2 {
+    display: none;
+  }
+
+  .game-main.has-guide .guide-slot > .guide-hint {
+    order: -1;
+    padding: 0.5rem 0.75rem;
+    background: #fff8e8;
+    border: 1px solid #e6c98a;
+    border-left: 4px solid #c4841d;
+    border-radius: 12px;
+  }
+
+  .game-main.has-guide .stage {
+    order: 0;
+  }
+
+  .game-main.has-guide .guide-slot > .guide-extra,
+  .game-main.has-guide .guide-slot > .guide-actions {
+    order: 1;
+    margin-top: 0;
+  }
+
+  .game-main.has-guide .sidebar {
+    order: 2;
+  }
+}
