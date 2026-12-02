@@ -1,0 +1,188 @@
+# Verträge
+
+Diese Datei und `src/engine/types.ts` sind eingefroren. Wer ein Paket baut, hält sich an die Signaturen hier und ändert weder sie noch `types.ts`. Fehlt etwas, meldet der Worker das im Abschlussbericht, statt es selbst zu ergänzen.
+
+## Grundsätze
+
+- Die gesamte Regel-Logik liegt in `src/engine`. Dort gibt es kein React, kein DOM, kein `window`. Ausnahme: `loadDictionary` nutzt `fetch` und `DecompressionStream`.
+- Alle Funktionen der Spiellogik sind rein: Sie verändern ihre Argumente nicht und geben neue Objekte zurück.
+- `GameState` bleibt JSON-serialisierbar.
+- Buchstaben sind immer Großbuchstaben aus `ALPHABET` (A–Z, Ä, Ö, Ü). Der Blanko auf Bank und im Beutel ist `'?'`.
+- Oberfläche (`src/ui`) und Guide (`src/guide`) rechnen nichts selbst nach. Sie rufen die Spiellogik auf und stellen deren Ergebnis dar.
+- TypeScript: `verbatimModuleSyntax` (Typen mit `import type`), `erasableSyntaxOnly` (keine `enum`, keine Parameter-Properties), Importe mit Endung (`./types.ts`).
+- Tests liegen neben der Datei (`foo.test.ts`), laufen mit Vitest, importieren `describe`, `it`, `expect` aus `vitest`. Tests der Oberfläche beginnen mit `// @vitest-environment jsdom`.
+- Texte für Menschen sind deutsch, Bezeichner im Code englisch.
+
+## Dateien und Zuständigkeit
+
+| Datei | Paket | Inhalt |
+|---|---|---|
+| `src/engine/types.ts` | L1 | alle Typen und Konstanten |
+| `scripts/build-dictionary.mjs` | S1 | erzeugt `public/dict.txt.gz` |
+| `src/engine/trie.ts` | S1 | `buildTrie`, `loadDictionary` |
+| `src/engine/board.ts` | S2 | Brett, Prämienfelder, Steinwerte, Verteilung |
+| `src/engine/bag.ts` | S2 | Beutel |
+| `src/engine/validate.ts` | S2 | `validateMove` |
+| `src/engine/score.ts` | S3 | `scoreMove` |
+| `src/engine/game.ts` | S3 | Spielablauf |
+| `src/engine/movegen.ts` | S4 | `generateMoves` |
+| `src/engine/ai.ts` | S5 | Zugwahl je Stärke, Tipp-Auswahl |
+| `src/ai.worker.ts`, `src/aiClient.ts` | S5 | Web Worker und Promise-Hülle |
+| `src/ui/*` | U1, U2 | Oberfläche |
+| `src/guide/*` | G1 bis G3 | Guide |
+
+## Wortliste (S1)
+
+Quelle: `https://raw.githubusercontent.com/enz/german-wordlist/master/words` (CC0), ein Wort je Zeile, gemischte Schreibung.
+
+`scripts/build-dictionary.mjs` (`npm run dict`):
+
+1. Lädt die Quelle nach `.cache/words.txt`, falls dort noch nichts liegt.
+2. Je Zeile: trimmen, `ß` durch `ss` ersetzen, mit `toLocaleUpperCase('de-DE')` großschreiben.
+3. Behält nur Wörter mit 2 bis 15 Zeichen, die ausschließlich aus `ALPHABET` bestehen.
+4. Entfernt Dubletten, sortiert nach Codepoint.
+5. Schreibt `public/dict.txt.gz` (gzip, Wörter mit `\n` getrennt) und gibt Anzahl und Dateigröße aus.
+
+`src/engine/trie.ts`:
+
+```ts
+export function buildTrie(words: Iterable<string>): Trie
+export async function loadDictionary(url: string): Promise<Trie>
+```
+
+- `buildTrie` nimmt die Wörter in beliebiger Reihenfolge, ignoriert leere Zeichenketten und Dubletten.
+- Speicher: Typed Arrays, je Knoten Buchstabe, erstes Kind, nächstes Geschwister und Wortende-Bit. Keine JS-Objekte je Knoten. Die Liste hat mehrere hunderttausend Wörter.
+- `loadDictionary` lädt die Datei, entpackt mit `DecompressionStream('gzip')`, wenn die ersten Bytes `0x1f 0x8b` sind, und nimmt die Bytes sonst als Text (manche Server entpacken selbst).
+
+## Brett und Beutel (S2)
+
+`src/engine/board.ts`:
+
+```ts
+export const LETTER_VALUES: Record<Tile, number>      // '?' hat 0
+export const TILE_DISTRIBUTION: Record<Tile, number>  // Summe 102
+export function createEmptyBoard(): Board
+export function cellIndex(row: number, col: number): number
+export function inBounds(row: number, col: number): boolean
+export function getTile(board: Board, row: number, col: number): PlacedTile | null  // null auch außerhalb
+export function isBoardEmpty(board: Board): boolean
+export function premiumAt(row: number, col: number): Premium | null
+export function applyMove(board: Board, move: Move): Board  // neue Kopie, prüft nichts
+```
+
+Prämienfelder (Zeilen 0 bis 7, Zeilen 8 bis 14 gespiegelt; `T` dreifacher Wortwert, `D` doppelter Wortwert, `t` dreifacher Buchstabenwert, `d` doppelter Buchstabenwert; das Mittelfeld ist `D`):
+
+```
+T..d...T...d..T
+.D...t...t...D.
+..D...d.d...D..
+d..D...d...D..d
+....D.....D....
+.t...t...t...t.
+..d...d.d...d..
+T..d...D...d..T
+```
+
+Verteilung (102 Steine): E15, N9, S7, I6, R6, T6, U6, A5, D4, H4, M4, G3, L3, O3, B2, C2, F2, K2, je 1 von W, Z, P, Ä, J, Ü, V, Ö, X, Q, Y, dazu 2 Blankos.
+
+Werte: 1 (E N S I R T U A D), 2 (H G L O), 3 (M B W Z), 4 (C F K P), 6 (Ä J Ü V), 8 (Ö X), 10 (Q Y), 0 (Blanko).
+
+`src/engine/bag.ts`:
+
+```ts
+export function createBag(rng?: Rng): Tile[]   // 102 Steine, gemischt (Fisher-Yates), Standard Math.random
+export function shuffle<T>(items: readonly T[], rng?: Rng): T[]
+export function drawTiles(bag: readonly Tile[], count: number): { drawn: Tile[]; bag: Tile[] }  // nimmt vom Ende, höchstens so viele wie da sind
+```
+
+## Zugprüfung (S2)
+
+```ts
+export function validateMove(board: Board, move: Move, dict: Dictionary): ValidationResult
+```
+
+Prüfreihenfolge, der erste Verstoß wird gemeldet:
+
+1. `NO_TILES`: keine Platzierung.
+2. `OCCUPIED`: ein Feld außerhalb des Bretts, schon belegt oder doppelt in der Platzierung. `cells` nennt die betroffenen Felder.
+3. `NOT_IN_LINE`: nicht alle in einer Zeile oder einer Spalte.
+4. `GAP`: zwischen dem ersten und letzten neuen Stein gibt es leere Felder. `cells` nennt sie. Vorhandene Steine dazwischen sind erlaubt.
+5. Leeres Brett: `FIRST_MOVE_CENTER`, wenn das Feld (7, 7) nicht bedeckt wird; danach `SINGLE_TILE_FIRST_MOVE`, wenn nur ein Stein liegt.
+6. Belegtes Brett: `NOT_CONNECTED`, wenn kein neuer Stein waagerecht oder senkrecht an einen vorhandenen grenzt und das Hauptwort keinen vorhandenen Stein enthält.
+7. `INVALID_WORD`: `words` nennt alle gebildeten Wörter, die `dict.has` ablehnt.
+
+Gebildete Wörter: jede zusammenhängende Folge von mindestens zwei Steinen in einer Zeile oder Spalte, die mindestens einen neuen Stein enthält. `words[0]` ist das Hauptwort in Legerichtung. Bei genau einem neuen Stein ist die Richtung `across`, wenn dort ein Wort entsteht, sonst `down`; entstehen beide, steht `across` zuerst. Danach folgen die Querwörter in der Reihenfolge der neuen Steine entlang des Hauptworts. `text` wird von links nach rechts beziehungsweise von oben nach unten gelesen.
+
+## Wertung (S3)
+
+```ts
+export function scoreMove(words: FormedWord[]): ScoreBreakdown
+```
+
+- Je Feld: `value` aus `LETTER_VALUES` (Blanko 0). `premium` ist das Prämienfeld des Felds, aber nur bei `isNew`, sonst `null`. `points = value × Buchstabenfaktor`.
+- Je Wort: `letterSum` ist die Summe der `points`, `wordMultiplier` das Produkt aus `DW` (2) und `TW` (3) unter neuen Steinen, `total = letterSum × wordMultiplier`.
+- `bingoBonus` ist 50, wenn das Hauptwort (`words[0]`) genau sieben neue Steine enthält.
+- `total` ist die Summe aller Wort-`total` plus `bingoBonus`.
+
+## Spielablauf (S3)
+
+`src/engine/game.ts`:
+
+```ts
+export function newGame(options: { difficulty: Difficulty; firstPlayer?: PlayerId; rng?: Rng }): GameState
+export function playMove(state: GameState, move: Move, dict: Dictionary): ActionResult
+export function exchangeTiles(state: GameState, tiles: Tile[], rng?: Rng): ActionResult
+export function passTurn(state: GameState): ActionResult
+export function rackAfterMove(rack: readonly Tile[], move: Move): Tile[] | null  // null, wenn die Steine fehlen
+export function otherPlayer(player: PlayerId): PlayerId
+```
+
+- `newGame`: gemischter Beutel, beide ziehen sieben Steine, `firstPlayer` ist standardmäßig `human`.
+- Alle Aktionen gelten für `state.turn`. Ist `state.result` gesetzt, kommt `GAME_OVER`.
+- `playMove`: prüft zuerst die Bank (`TILES_NOT_IN_RACK`; eine Platzierung mit `blank: true` verbraucht ein `'?'`, sonst den Buchstaben), dann `validateMove`. Bei Erfolg: Brett aktualisieren, Punkte gutschreiben, Bank aus dem Beutel auffüllen, Eintrag in `history`, `scorelessTurns = 0`, Zugwechsel.
+- `exchangeTiles`: mindestens ein Stein, alle auf der Bank (`TILES_NOT_IN_RACK`, bei leerer Liste `NO_TILES`), Beutel mindestens `MIN_BAG_FOR_EXCHANGE` (`BAG_TOO_SMALL`). Erst neue Steine ziehen, dann die alten zurücklegen und den Beutel mischen. `scorelessTurns + 1`, Zugwechsel.
+- `passTurn`: `scorelessTurns + 1`, Zugwechsel.
+- Spielende `OUT`: Nach einem Zug ist die Bank des Spielers leer und der Beutel leer. Der Wert der gegnerischen Reststeine wird dem Gegner abgezogen und dem Spieler gutgeschrieben.
+- Spielende `STALLED`: `scorelessTurns` erreicht `MAX_SCORELESS_TURNS`. Jedem wird der Wert der eigenen Reststeine abgezogen.
+- `result.adjustments` nennt die Verrechnung je Spieler, sie ist in `score` schon enthalten. `winner` nach Punkten, bei Gleichstand `'draw'`.
+
+## Zuggenerator (S4)
+
+```ts
+export function generateMoves(board: Board, rack: readonly Tile[], trie: Trie): GeneratedMove[]
+```
+
+Liefert jeden legalen Zug genau einmal (keine Reihenfolge zugesichert). Für jeden gelieferten Zug gilt `validateMove(...).ok === true` und `score === scoreMove(words).total`. Blankos erscheinen mit jedem möglichen Buchstaben.
+
+## Computer-Gegner (S5)
+
+`src/engine/ai.ts`:
+
+```ts
+export function chooseAction(moves: GeneratedMove[], rack: readonly Tile[], bagSize: number, difficulty: Difficulty, rng?: Rng): ComputerAction
+export function chooseHint(moves: GeneratedMove[]): GeneratedMove | null
+```
+
+- Züge nach Punkten absteigend sortieren. `hard`: der höchste. `medium`: zufällig aus dem oberen Drittel. `easy`: zufällig aus dem Bereich zwischen 40 % und 70 % der Rangliste (unteres Mittelfeld).
+- Kein Zug möglich: alle Steine tauschen, wenn `bagSize >= MIN_BAG_FOR_EXCHANGE`, sonst passen.
+- `chooseHint`: ein ordentlicher, nicht der beste Zug: der Zug an der Stelle 25 % der absteigenden Rangliste. Ohne Züge `null`.
+
+`src/ai.worker.ts` beantwortet `WorkerRequest` mit `WorkerResponse` (siehe `types.ts`). Nach `init` lädt er die Wortliste selbst und meldet `ready`.
+
+`src/aiClient.ts`:
+
+```ts
+export interface AiClient {
+  ready: Promise<void>
+  bestMove(board: Board, rack: Tile[], bagSize: number, difficulty: Difficulty): Promise<ComputerAction>
+  hint(board: Board, rack: Tile[]): Promise<GeneratedMove | null>
+  dispose(): void
+}
+export function createAiClient(dictUrl: string): AiClient
+```
+
+## Oberfläche und Guide
+
+- Die Oberfläche lädt die Wortliste zusätzlich selbst (`loadDictionary`) für Zugprüfung und Punktevorschau. URL: `` `${import.meta.env.BASE_URL}dict.txt.gz` ``.
+- Elemente, auf die der Guide zeigt, tragen `data-tour`: `board`, `center`, `rack`, `score`, `bag`, `actions`, `log`, `guide-toggle`.
+- Alle Guide-Texte stehen in `src/guide/texts.ts`.
