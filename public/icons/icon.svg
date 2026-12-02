@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>AGNAS</title>
+  <rect width="512" height="512" rx="108" fill="#063d28"/>
+  <rect x="108" y="96" width="296" height="320" rx="28" fill="#f4e6c8"/>
+  <path fill="#1d1712" fill-rule="evenodd" d="M246 162 L174 336 H212 L226 296 H266 L280 336 H318 Z M246 216 L262 272 H230 Z"/>
+  <path fill="#1d1712" d="M348 328 H374 V386 H348 Z M330 346 L350 326 V348 Z"/>
+</svg>

@@ -92,7 +92,11 @@ export function createAiClient(dictUrl: string, createWorker?: () => WorkerLike)
     rejectPending(error)
   }
 
-  worker.postMessage({ type: 'init', dictUrl })
+  // Der Worker würde eine relative Adresse gegen sein eigenes Script auflösen,
+  // nicht gegen die Seite. Deshalb bekommt er die Adresse absolut.
+  const absoluteDictUrl =
+    typeof location === 'undefined' ? dictUrl : new URL(dictUrl, location.href).href
+  worker.postMessage({ type: 'init', dictUrl: absoluteDictUrl })
 
   const enqueue = <T extends ComputerAction | GeneratedMove | null>(
     message: WorkerRequest & { id: number },
