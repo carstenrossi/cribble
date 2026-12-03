@@ -430,7 +430,13 @@
   color: var(--success-ink);
 }
 
-.preview.is-invalid,
+/* Solange du legst, ist ein unfertiger Zug kein Fehler: ruhige Schrift.
+   Rot wird es erst, wenn ein Zug beim Legen abgelehnt wurde. */
+.preview.is-invalid {
+  color: var(--muted);
+  font-weight: 500;
+}
+
 .preview.is-alert {
   color: var(--danger-ink);
 }
