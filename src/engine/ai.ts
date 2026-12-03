@@ -1,10 +1,11 @@
 import { generateMoves } from './movegen.ts'
-import { MIN_BAG_FOR_EXCHANGE, VOCABULARY_LEVEL } from './types.ts'
+import { MIN_BAG_FOR_EXCHANGE, SCYTHE, VOCABULARY_LEVEL } from './types.ts'
 import type {
   ComputerAction,
   Difficulty,
   GeneratedMove,
   Rng,
+  ScytheTarget,
   Tile,
   Trie,
   WorkerRequest,
@@ -24,15 +25,21 @@ export function chooseAction(
   bagSize: number,
   difficulty: Difficulty,
   rng?: Rng,
+  scytheTargets?: readonly ScytheTarget[],
 ): ComputerAction {
+  const random = rng ?? Math.random
+  const ranking = rankByScore(moves)
+  const cut = chooseScythe(scytheTargets ?? [], ranking[0]?.score ?? 0, difficulty, random)
+  if (cut !== null) return { type: 'scythe', targetIndex: cut.targetIndex }
   if (moves.length === 0) {
-    if (bagSize >= MIN_BAG_FOR_EXCHANGE && rack.length > 0) {
-      return { type: 'exchange', tiles: rack.slice() }
+    // Sensen lassen sich nicht tauschen.
+    const tiles = rack.filter((tile) => tile !== SCYTHE)
+    if (bagSize >= MIN_BAG_FOR_EXCHANGE && tiles.length > 0) {
+      return { type: 'exchange', tiles }
     }
     return { type: 'pass' }
   }
-  const ranking = rankByScore(moves)
-  const index = chooseIndex(ranking.length, difficulty, rng ?? Math.random)
+  const index = chooseIndex(ranking.length, difficulty, random)
   const chosen = ranking[index]
   if (chosen === undefined) return { type: 'pass' }
   return { type: 'play', move: chosen.move }
@@ -59,7 +66,14 @@ export function handleRequest(request: WorkerRequest, trie: Trie): WorkerRespons
       return {
         type: 'bestMove',
         id: request.id,
-        action: chooseAction(moves, request.rack, request.bagSize, request.difficulty),
+        action: chooseAction(
+          moves,
+          request.rack,
+          request.bagSize,
+          request.difficulty,
+          undefined,
+          request.scytheTargets,
+        ),
       }
     }
     for (const maxLevel of [0, 1, 2] as const) {
@@ -73,6 +87,31 @@ export function handleRequest(request: WorkerRequest, trie: Trie): WorkerRespons
     if (request.type === 'init') return { type: 'error', message }
     return { type: 'error', id: request.id, message }
   }
+}
+
+/** Ab so vielen Punkten lohnt sich die Sense für die Stufe „Mittel“. */
+export const MEDIUM_SCYTHE_MIN = 15
+
+/**
+ * Leicht senst nie. Mittel in der Hälfte der Fälle, wenn das teuerste Ziel
+ * mindestens MEDIUM_SCYTHE_MIN kostet. Schwer, wenn das teuerste Ziel mehr
+ * kostet, als der beste eigene Zug bringt.
+ */
+function chooseScythe(
+  targets: readonly ScytheTarget[],
+  bestOwnScore: number,
+  difficulty: Difficulty,
+  random: Rng,
+): ScytheTarget | null {
+  if (difficulty === 'easy' || targets.length === 0) return null
+  let best = targets[0] as ScytheTarget
+  for (const target of targets) {
+    if (target.penalty > best.penalty) best = target
+  }
+  if (difficulty === 'medium') {
+    return best.penalty >= MEDIUM_SCYTHE_MIN && random() < 0.5 ? best : null
+  }
+  return best.penalty > bestOwnScore ? best : null
 }
 
 function rankByScore(moves: readonly GeneratedMove[]): GeneratedMove[] {

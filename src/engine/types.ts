@@ -17,9 +17,16 @@ export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ'
 /** Der Blanko-Stein auf der Bank und im Beutel. */
 export const BLANK = '?'
 
+/**
+ * Die Sense: ein Sonderstein der Variante „Mit Sensen“. Liegt nur auf Bank und
+ * im Beutel, nie auf dem Brett. Wert 0, nicht legbar, nicht tauschbar.
+ */
+export const SCYTHE = '!'
+export const SCYTHE_COUNT = 2
+
 /** Ein Zeichen aus ALPHABET. */
 export type Letter = string
-/** Ein Stein auf der Bank oder im Beutel: ein Letter oder BLANK. */
+/** Ein Stein auf der Bank oder im Beutel: ein Letter, BLANK oder SCYTHE. */
 export type Tile = string
 
 export interface Cell {
@@ -118,6 +125,10 @@ export type RejectionReason =
   | { code: 'BAG_TOO_SMALL' }
   /** Nur aus game.ts: Das Spiel ist beendet. */
   | { code: 'GAME_OVER' }
+  /** Nur aus game.ts: Sensen ohne Sense auf der Bank oder in einem Spiel ohne Sensen. */
+  | { code: 'NO_SCYTHE' }
+  /** Nur aus game.ts: Dieser Zug lässt sich nicht sensen. */
+  | { code: 'SCYTHE_TARGET_INVALID' }
 
 export type ValidationResult =
   /** words[0] ist das Hauptwort (enthält alle neuen Steine). */
@@ -172,9 +183,47 @@ export interface PlayerState {
 }
 
 export type TurnRecord =
-  | { type: 'play'; player: PlayerId; move: Move; score: ScoreBreakdown }
+  /** scythed: Dieser Zug wurde später gesenst. Punkte und Steine sind schon verrechnet. */
+  | { type: 'play'; player: PlayerId; move: Move; score: ScoreBreakdown; scythed?: boolean }
   | { type: 'exchange'; player: PlayerId; count: number }
   | { type: 'pass'; player: PlayerId }
+  | {
+      type: 'scythe'
+      player: PlayerId
+      /** Index des gesensten Zugs in history. */
+      targetIndex: number
+      /** Hauptwort des gesensten Zugs. */
+      word: string
+      /** Vom Brett genommene Steine. */
+      removed: Placement[]
+      /** Steine des Zugs, die liegen bleiben, weil sie in einem Querwort stecken. */
+      kept: Cell[]
+      /** Punkte, die dem Gegner abgezogen wurden (positiv). */
+      penalty: number
+    }
+
+/** Ein Zug des Gegners, der sich sensen lässt. */
+export interface ScytheTarget {
+  targetIndex: number
+  word: string
+  /** Alle Felder des Hauptworts, zum Anzeigen und Auswählen. */
+  cells: Cell[]
+  removed: Cell[]
+  kept: Cell[]
+  penalty: number
+}
+
+/**
+ * Warum ein Zug des Gegners nicht gesenst werden kann.
+ * ALREADY_CUT: schon gesenst. NOTHING_TO_REMOVE: jeder Stein steckt in einem Querwort.
+ * BREAKS_BOARD: danach hinge das Brett nicht mehr zusammen oder es blieben Nicht-Wörter.
+ */
+export type ScytheBlock = 'ALREADY_CUT' | 'NOTHING_TO_REMOVE' | 'BREAKS_BOARD'
+
+export interface ScytheOptions {
+  targets: ScytheTarget[]
+  blocked: { targetIndex: number; word: string; cells: Cell[]; why: ScytheBlock }[]
+}
 
 export interface GameResult {
   /** OUT: ein Spieler hat bei leerem Beutel alle Steine gelegt. STALLED: MAX_SCORELESS_TURNS erreicht. */
@@ -196,6 +245,8 @@ export interface GameState {
   difficulty: Difficulty
   /** null, solange gespielt wird. */
   result: GameResult | null
+  /** Variante „Mit Sensen“. Fehlt in alten Spielständen und gilt dann als false. */
+  scythes?: boolean
 }
 
 export type ActionResult =
@@ -217,6 +268,7 @@ export type ComputerAction =
   | { type: 'play'; move: Move }
   | { type: 'exchange'; tiles: Tile[] }
   | { type: 'pass' }
+  | { type: 'scythe'; targetIndex: number }
 
 /** Nachrichten an den Web Worker (src/ai.worker.ts). */
 export type WorkerRequest =
@@ -228,6 +280,8 @@ export type WorkerRequest =
       rack: Tile[]
       bagSize: number
       difficulty: Difficulty
+      /** Nur gesetzt, wenn der Computer eine Sense hält: die Ziele aus scytheOptions. */
+      scytheTargets?: ScytheTarget[]
     }
   | { type: 'hint'; id: number; board: Board; rack: Tile[] }
 

@@ -24,6 +24,9 @@ import {
   rejectionBagTooSmall,
   rejectionFirstMoveCenter,
   rejectionGameOver,
+  rejectionNoScythe,
+  rejectionScytheTarget,
+  scytheCopy,
   rejectionGap,
   rejectionInvalidWord,
   rejectionNoTiles,
@@ -79,6 +82,10 @@ export function explainRejection(reason: RejectionReason): RejectionExplanation 
       return { ...rejectionBagTooSmall(), cells: [] }
     case 'GAME_OVER':
       return { ...rejectionGameOver(), cells: [] }
+    case 'NO_SCYTHE':
+      return { ...rejectionNoScythe(), cells: [] }
+    case 'SCYTHE_TARGET_INVALID':
+      return { ...rejectionScytheTarget(), cells: [] }
     default: {
       const exhaustive: never = reason
       return exhaustive
@@ -175,6 +182,10 @@ export function explainTurn(record: TurnRecord): TurnExplanation {
     }
     case 'pass': {
       const copy = passCopy(record.player)
+      return { title: copy.title, text: copy.text, score: null, cells: [] }
+    }
+    case 'scythe': {
+      const copy = scytheCopy(record.player, record.word, record.removed.length, record.kept.length, record.penalty)
       return { title: copy.title, text: copy.text, score: null, cells: [] }
     }
     default: {

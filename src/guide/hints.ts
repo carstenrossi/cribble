@@ -73,6 +73,7 @@ function lastComputerNews(game: GameState): ComputerNews | null {
 function newsFrom(record: TurnRecord): ComputerNews {
   if (record.type === 'exchange') return { type: 'exchange', count: record.count }
   if (record.type === 'pass') return { type: 'pass' }
+  if (record.type === 'scythe') return { type: 'scythe', word: record.word, penalty: record.penalty }
   return {
     type: 'play',
     words: record.score.words.map((word) => word.text),

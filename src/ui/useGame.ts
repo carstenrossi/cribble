@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createAiClient } from '../aiClient.ts'
 import type { AiClient } from '../aiClient.ts'
-import { exchangeTiles, newGame as createGame, passTurn, playMove } from '../engine/game.ts'
+import {
+  exchangeTiles,
+  newGame as createGame,
+  passTurn,
+  playMove,
+  scytheOptions as findScytheTargets,
+  useScythe as cutWithScythe,
+} from '../engine/game.ts'
 import { scoreMove } from '../engine/score.ts'
 import { loadDictionary } from '../engine/trie.ts'
+import { SCYTHE } from '../engine/types.ts'
 import { validateMove } from '../engine/validate.ts'
 import type {
   ComputerAction,
@@ -14,12 +22,20 @@ import type {
   RejectionReason,
   Rng,
   ScoreBreakdown,
+  ScytheOptions,
   Tile,
   Trie,
 } from '../engine/types.ts'
 import { createPlacement, recallAll, shuffleRack, toMove } from './placement.ts'
 import type { PendingTile, PlacementState } from './placement.ts'
-import { loadDifficulty, loadGame, saveDifficulty, saveGame } from './storage.ts'
+import {
+  loadDifficulty,
+  loadGame,
+  loadScythes,
+  saveDifficulty,
+  saveGame,
+  saveScythes,
+} from './storage.ts'
 
 const DEFAULT_DELAY_MS = 700
 
@@ -55,7 +71,10 @@ export interface GameController {
   shuffle: () => void
   exchange: (slotIds: number[]) => void
   pass: () => void
-  newGame: (difficulty: Difficulty) => void
+  /** Ziele der Sense. Nur gesetzt, wenn der Mensch am Zug ist und eine Sense hält. */
+  scytheOptions: ScytheOptions | null
+  scythe: (targetIndex: number) => void
+  newGame: (difficulty: Difficulty, options?: { scythes?: boolean }) => void
   retry: () => void
 }
 
@@ -68,7 +87,9 @@ export function useGame(deps: GameDependencies): GameController {
   const computerDelayMs = deps.computerDelayMs ?? DEFAULT_DELAY_MS
 
   const [game, setGame] = useState<GameState>(
-    () => loadGame(storage) ?? createGame({ difficulty: loadDifficulty(storage), rng }),
+    () =>
+      loadGame(storage) ??
+      createGame({ difficulty: loadDifficulty(storage), rng, scythes: loadScythes(storage) }),
   )
   const [resumed] = useState(() => loadGame(storage) !== null)
   const [persist, setPersist] = useState(() => loadGame(storage) !== null)
@@ -190,6 +211,9 @@ export function useGame(deps: GameDependencies): GameController {
             snapshot.players.computer.rack,
             snapshot.bag.length,
             snapshot.difficulty,
+            snapshot.scythes && snapshot.players.computer.rack.includes(SCYTHE)
+              ? findScytheTargets(snapshot, dictionary).targets
+              : undefined,
           ),
         )
       } catch {
@@ -217,6 +241,13 @@ export function useGame(deps: GameDependencies): GameController {
     () => buildPreview(game.board, placement, dict),
     [game.board, placement, dict],
   )
+
+  const scytheOptions = useMemo(() => {
+    if (!dict || status !== 'ready' || thinking) return null
+    if (!game.scythes || game.result !== null || game.turn !== 'human') return null
+    if (!game.players.human.rack.includes(SCYTHE)) return null
+    return findScytheTargets(game, dict)
+  }, [game, dict, status, thinking])
 
   function updatePlacement(next: PlacementState) {
     if (pendingKey(placementRef.current.pending) !== pendingKey(next.pending)) {
@@ -290,10 +321,23 @@ export function useGame(deps: GameDependencies): GameController {
     commit(result.state)
   }
 
-  function newGame(difficulty: Difficulty) {
+  function scythe(targetIndex: number) {
+    const dictionary = dictRef.current
+    if (!humanMayAct() || !dictionary) return
+    const result = cutWithScythe(gameRef.current, targetIndex, dictionary, rngRef.current)
+    if (!result.ok) {
+      setLastRejection(result.reason)
+      return
+    }
+    commit(result.state)
+  }
+
+  function newGame(difficulty: Difficulty, options?: { scythes?: boolean }) {
     generation.current += 1
     saveDifficulty(storageRef.current, difficulty)
-    const next = createGame({ difficulty, rng: rngRef.current })
+    const scythes = options?.scythes ?? loadScythes(storageRef.current)
+    saveScythes(storageRef.current, scythes)
+    const next = createGame({ difficulty, rng: rngRef.current, scythes })
     setThinking(false)
     thinkingRef.current = false
     commit(next)
@@ -321,6 +365,8 @@ export function useGame(deps: GameDependencies): GameController {
     shuffle,
     exchange,
     pass,
+    scytheOptions,
+    scythe,
     newGame,
     retry,
   }
@@ -338,7 +384,14 @@ function buildPreview(
 }
 
 function normalizeAction(value: ComputerAction): ComputerAction {
-  if (value.type === 'play' || value.type === 'exchange' || value.type === 'pass') return value
+  if (
+    value.type === 'play' ||
+    value.type === 'exchange' ||
+    value.type === 'pass' ||
+    value.type === 'scythe'
+  ) {
+    return value
+  }
   return { type: 'pass' }
 }
 
@@ -355,6 +408,9 @@ function applyComputer(
   } else if (action.type === 'exchange') {
     const exchanged = exchangeTiles(state, action.tiles, rng)
     if (exchanged.ok) return exchanged.state
+  } else if (action.type === 'scythe') {
+    const cut = cutWithScythe(state, action.targetIndex, dict, rng)
+    if (cut.ok) return cut.state
   } else {
     const passed = passTurn(state)
     return passed.ok ? passed.state : state

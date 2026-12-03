@@ -227,6 +227,68 @@ Mit `maxLevel` werden nur Züge geliefert, bei denen **jedes** gebildete Wort (H
 - `bestMove`: `generateMoves(..., { maxLevel: VOCABULARY_LEVEL[difficulty] })`.
 - `hint`: erst mit `maxLevel: 0`; gibt es keinen Zug, mit `1`, dann mit `2`. Der Tipp schlägt also möglichst geläufige Wörter vor.
 
+## Die Sense (R1, Vertragsänderung durch den Leader)
+
+Abschaltbare Variante. `GameState.scythes` fehlt oder ist `false`: Es ändert sich nichts gegenüber dem bisherigen Spiel.
+
+### Regeln
+
+- Zwei Sensen (`SCYTHE = '!'`, `SCYTHE_COUNT = 2`), Wert 0. Sie liegen nur im Beutel und auf Bänken, nie auf dem Brett. Sie stehen nicht in `TILE_DISTRIBUTION`; `createBag` bleibt unverändert.
+- `newGame({ ..., scythes: true })`: erst beide Startbänke austeilen, dann die zwei Sensen in den Beutel legen und ihn mit `rng` mischen (Beutel danach 90 Steine).
+- **Verfall:** Jede Sense, die zu Beginn eines Zugs auf der Bank des Spielers liegt, verlässt am Ende dieses Zugs das Spiel (nicht zurück in den Beutel), egal welche Aktion er wählt. Danach wird die Bank aus dem Beutel wieder auf `RACK_SIZE` aufgefüllt, soweit Steine da sind. Eine dabei nachgezogene Sense bleibt und gilt für den nächsten eigenen Zug.
+  - `playMove`: Die verbleibende Bank ohne Sensen wird aufgefüllt.
+  - `exchangeTiles`: Sensen dürfen nicht in `tiles` stehen (`TILES_NOT_IN_RACK`). Gezogen wird `tiles.length` plus die Zahl der verfallenen Sensen.
+  - `passTurn`: Für jede verfallene Sense wird ein Stein gezogen.
+- Spielende `OUT` wird nach jeder Aktion geprüft (Bank des Handelnden leer und Beutel leer), nicht nur nach `playMove`.
+
+### Sensen
+
+```ts
+export function scytheOptions(state: GameState, dict: Dictionary): ScytheOptions
+export function useScythe(state: GameState, targetIndex: number, dict: Dictionary, rng?: Rng): ActionResult
+```
+
+`scytheOptions` betrachtet jeden `play`-Eintrag des **Gegners** von `state.turn` in `state.history`, in Reihenfolge der Historie, und ordnet ihn `targets` oder `blocked` zu. Es prüft nicht, ob der Spieler eine Sense hält. Ohne `state.scythes` oder nach Spielende sind beide Listen leer.
+
+Für einen Eintrag mit Index `targetIndex`:
+
+1. `scythed === true`: `blocked` mit `ALREADY_CUT`.
+2. Richtung des Hauptworts ist `score.words[0].direction`. Ein gelegter Stein (`move.placements`) **bleibt**, wenn auf dem aktuellen Brett quer zu dieser Richtung direkt neben ihm ein Stein liegt (er steckt in einem Querwort). Alle anderen gelegten Steine werden **entfernt**. Steine des Hauptworts, die schon vor dem Zug lagen, sind nicht betroffen.
+3. Nichts zu entfernen: `blocked` mit `NOTHING_TO_REMOVE`.
+4. Brett nach dem Entfernen: Es ist leer, oder alle Steine hängen waagerecht/senkrecht zusammen **und** jede Folge von mindestens zwei Steinen in einer Zeile oder Spalte ist ein Wort (`dict.has`). Sonst `blocked` mit `BREAKS_BOARD`.
+5. Sonst `targets` mit `word = score.words[0].text`, `cells` (alle Felder des Hauptworts), `removed`, `kept` und `penalty = score.total`.
+
+`useScythe`, Prüfreihenfolge: `GAME_OVER`; `NO_SCYTHE`, wenn `state.scythes` nicht gesetzt ist oder der Spieler keine Sense auf der Bank hat; `SCYTHE_TARGET_INVALID`, wenn `targetIndex` nicht in `scytheOptions(state, dict).targets` steht. Bei Erfolg:
+
+- Die entfernten Steine verschwinden vom Brett und gehen in den Beutel zurück (Blankos als `'?'`), der Beutel wird mit `rng` gemischt.
+- Dem Gegner wird `penalty` abgezogen. Der Punktestand darf negativ werden.
+- Der gesenste Eintrag bekommt `scythed: true` (neues Objekt, neue Historie). Angehängt wird `{ type: 'scythe', player, targetIndex, word, removed, kept, penalty }`; `removed` sind dort die vollständigen Platzierungen.
+- Alle Sensen des Spielers verfallen, die Bank wird aufgefüllt (nach dem Mischen des Beutels).
+- `scorelessTurns = 0`, Zugwechsel, Prüfung auf `OUT`.
+- Wird das Brett dabei leer, gilt für den nächsten Zug wieder die Regel des ersten Zugs (ergibt sich aus `validateMove`).
+
+### Computer
+
+```ts
+export function chooseAction(moves, rack, bagSize, difficulty, rng?, scytheTargets?: ScytheTarget[]): ComputerAction
+```
+
+- Nur wenn `scytheTargets` nicht leer ist. Bestes Ziel ist das mit dem höchsten `penalty`.
+- `easy`: senst nie. `medium`: senst mit Wahrscheinlichkeit 0,5, wenn das beste Ziel mindestens 15 Punkte kostet. `hard`: senst, wenn das beste Ziel mehr kostet, als der beste eigene Zug bringt (ohne eigenen Zug: 0).
+- Beim Tausch ohne Zug stehen Sensen nicht in `tiles`.
+- `AiClient.bestMove(board, rack, bagSize, difficulty, scytheTargets?)`. Die Seite berechnet die Ziele mit `scytheOptions` und übergibt sie nur, wenn der Computer eine Sense hält.
+
+### Spielzustand der Oberfläche (`useGame`)
+
+```ts
+// GameController zusätzlich:
+scytheOptions: ScytheOptions | null   // nur wenn der Mensch am Zug ist und eine Sense hält, sonst null
+scythe(targetIndex: number): void
+newGame(difficulty: Difficulty, options?: { scythes?: boolean }): void
+```
+
+`storage.ts`: `loadScythes(storage): boolean` (Standard `true`), `saveScythes(storage, value)`, Schlüssel `cribble.scythes.v1`.
+
 ## Oberfläche und Guide
 
 - Die Oberfläche lädt die Wortliste zusätzlich selbst (`loadDictionary`) für Zugprüfung und Punktevorschau. URL: `` `${import.meta.env.BASE_URL}dict.txt.gz` ``.

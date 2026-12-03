@@ -35,8 +35,13 @@ function turnText(record: TurnRecord): string {
     if (record.player === 'human') return `Du tauschst ${record.count} ${noun}`
     return `Computer tauscht ${record.count} ${noun}`
   }
+  if (record.type === 'scythe') {
+    const who = record.player === 'human' ? 'Du senst' : 'Computer senst'
+    return `${who} ${record.word} (−${record.penalty})`
+  }
   const words = record.score.words.map((word) => word.text).join(', ')
   const bonus = record.score.bingoBonus > 0 ? `, Bonus ${record.score.bingoBonus}` : ''
   const who = record.player === 'human' ? 'Du' : 'Computer'
-  return `${who}: ${words} (+${record.score.total}${bonus})`
+  const cut = record.scythed ? ', gesenst' : ''
+  return `${who}: ${words} (+${record.score.total}${bonus}${cut})`
 }

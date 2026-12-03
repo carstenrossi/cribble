@@ -25,6 +25,10 @@ export function rejectionMessage(reason: RejectionReason): string {
       return 'Im Beutel sind zu wenige Steine zum Tauschen.'
     case 'GAME_OVER':
       return 'Das Spiel ist schon zu Ende.'
+    case 'NO_SCYTHE':
+      return 'Du hast gerade keine Sense.'
+    case 'SCYTHE_TARGET_INVALID':
+      return 'Dieses Wort lässt sich nicht sensen.'
     default: {
       const exhaustive: never = reason
       return exhaustive

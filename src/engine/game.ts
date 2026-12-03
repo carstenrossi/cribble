@@ -17,6 +17,7 @@ import type {
   PlayerId,
   PlayerState,
   Rng,
+  ScytheOptions,
   Tile,
   TurnRecord,
 } from './types.ts'
@@ -30,6 +31,8 @@ export function newGame(options: {
   difficulty: Difficulty
   firstPlayer?: PlayerId
   rng?: Rng
+  /** Variante „Mit Sensen“. Umsetzung in Paket E1. */
+  scythes?: boolean
 }): GameState {
   const human = drawTiles(createBag(options.rng), RACK_SIZE)
   const computer = drawTiles(human.bag, RACK_SIZE)
@@ -241,4 +244,21 @@ function cloneMove(move: Move): Move {
       blank: placement.blank,
     })),
   }
+}
+
+/**
+ * Platzhalter bis Paket E1. Vertrag: docs/CONTRACT.md, Abschnitt „Die Sense“.
+ */
+export function scytheOptions(_state: GameState, _dict: Dictionary): ScytheOptions {
+  return { targets: [], blocked: [] }
+}
+
+export function useScythe(
+  state: GameState,
+  _targetIndex: number,
+  _dict: Dictionary,
+  _rng?: Rng,
+): ActionResult {
+  if (state.result !== null) return { ok: false, reason: { code: 'GAME_OVER' } }
+  return { ok: false, reason: { code: 'NO_SCYTHE' } }
 }

@@ -2,6 +2,7 @@ import type { Difficulty, GameState } from '../engine/types.ts'
 
 export const GAME_STORAGE_KEY = 'cribble.game.v1'
 export const DIFFICULTY_STORAGE_KEY = 'cribble.difficulty.v1'
+export const SCYTHES_STORAGE_KEY = 'cribble.scythes.v1'
 
 export function saveGame(storage: Storage, game: GameState): void {
   storage.setItem(GAME_STORAGE_KEY, JSON.stringify(game))
@@ -33,6 +34,15 @@ export function loadDifficulty(storage: Storage): Difficulty {
   return 'easy'
 }
 
+export function saveScythes(storage: Storage, value: boolean): void {
+  storage.setItem(SCYTHES_STORAGE_KEY, value ? '1' : '0')
+}
+
+/** Standard: mit Sensen. */
+export function loadScythes(storage: Storage): boolean {
+  return storage.getItem(SCYTHES_STORAGE_KEY) !== '0'
+}
+
 function isGameState(value: unknown): value is GameState {
   if (!isRecord(value)) return false
   if (!isBoard(value.board)) return false
@@ -44,6 +54,7 @@ function isGameState(value: unknown): value is GameState {
   if (!isDifficulty(value.difficulty)) return false
   if (typeof value.scorelessTurns !== 'number') return false
   if (!isResult(value.result)) return false
+  if (value.scythes !== undefined && typeof value.scythes !== 'boolean') return false
   return true
 }
 
@@ -68,6 +79,16 @@ function isTurnRecord(value: unknown): boolean {
   if (value.player !== 'human' && value.player !== 'computer') return false
   if (value.type === 'pass') return true
   if (value.type === 'exchange') return typeof value.count === 'number'
+  if (value.type === 'scythe') {
+    return (
+      typeof value.targetIndex === 'number' &&
+      typeof value.word === 'string' &&
+      typeof value.penalty === 'number' &&
+      Array.isArray(value.removed) &&
+      value.removed.every(isPlacement) &&
+      Array.isArray(value.kept)
+    )
+  }
   if (value.type !== 'play') return false
   if (!isRecord(value.move) || !Array.isArray(value.move.placements)) return false
   if (!value.move.placements.every(isPlacement)) return false

@@ -3,6 +3,7 @@ import type {
   ComputerAction,
   Difficulty,
   GeneratedMove,
+  ScytheTarget,
   Tile,
   WorkerRequest,
   WorkerResponse,
@@ -21,7 +22,13 @@ export interface WorkerLike {
 
 export interface AiClient {
   ready: Promise<void>
-  bestMove(board: Board, rack: Tile[], bagSize: number, difficulty: Difficulty): Promise<ComputerAction>
+  bestMove(
+    board: Board,
+    rack: Tile[],
+    bagSize: number,
+    difficulty: Difficulty,
+    scytheTargets?: ScytheTarget[],
+  ): Promise<ComputerAction>
   hint(board: Board, rack: Tile[]): Promise<GeneratedMove | null>
   dispose(): void
 }
@@ -113,9 +120,17 @@ export function createAiClient(dictUrl: string, createWorker?: () => WorkerLike)
 
   return {
     ready,
-    bestMove(board, rack, bagSize, difficulty) {
+    bestMove(board, rack, bagSize, difficulty, scytheTargets) {
       const id = nextId++
-      return enqueue<ComputerAction>({ type: 'bestMove', id, board, rack, bagSize, difficulty })
+      return enqueue<ComputerAction>({
+        type: 'bestMove',
+        id,
+        board,
+        rack,
+        bagSize,
+        difficulty,
+        ...(scytheTargets && scytheTargets.length > 0 ? { scytheTargets } : {}),
+      })
     },
     hint(board, rack) {
       const id = nextId++

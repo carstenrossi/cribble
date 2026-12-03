@@ -148,6 +148,7 @@ export type ComputerNews =
   | { type: 'play'; words: readonly string[]; points: number }
   | { type: 'exchange'; count: number }
   | { type: 'pass' }
+  | { type: 'scythe'; word: string; penalty: number }
 
 /** „A“, „A und B“ oder „A, B und C“. Leere Einträge entfallen. */
 export function joinList(items: readonly string[]): string {
@@ -280,6 +281,16 @@ export const hintTexts = {
           title: 'Spiel zu Ende',
           text: 'Das Spiel ist schon zu Ende. Die Punkte stehen fest.',
         }
+      case 'NO_SCYTHE':
+        return {
+          title: 'Keine Sense',
+          text: 'Du hast gerade keine Sense auf der Bank.',
+        }
+      case 'SCYTHE_TARGET_INVALID':
+        return {
+          title: 'Hier schneidet die Sense nicht',
+          text: 'Dieses Wort lässt sich nicht sensen. Wähle eines der markierten Wörter.',
+        }
       default: {
         const exhaustive: never = reason
         return exhaustive
@@ -304,6 +315,12 @@ export const hintTexts = {
       return {
         title: 'Der Computer hat gepasst',
         text: 'Der Computer hat keinen Zug gemacht. Du bist dran. Lege an einen Stein an, der schon auf dem Brett liegt.',
+      }
+    }
+    if (news.type === 'scythe') {
+      return {
+        title: 'Der Computer hat gesenst',
+        text: `Der Computer hat dein Wort ${news.word} mit der Sense vom Brett genommen. Dir wurden ${formatPoints(news.penalty)} abgezogen. Du bist dran.`,
       }
     }
     const list = joinList(news.words)
@@ -535,6 +552,43 @@ export function rejectionGameOver(): GuideCopy {
     title: 'Spiel ist aus',
     text: 'Dieses Spiel ist zu Ende. Es geht kein Zug mehr.',
     tip: 'Sieh dir den Endstand an.',
+  }
+}
+
+export function rejectionNoScythe(): GuideCopy {
+  return {
+    title: 'Keine Sense',
+    text: 'Sensen geht nur, wenn eine Sense auf deiner Bank liegt.',
+    tip: 'Lege ein Wort, tausche oder passe.',
+  }
+}
+
+export function rejectionScytheTarget(): GuideCopy {
+  return {
+    title: 'Hier schneidet die Sense nicht',
+    text: 'Dieses Wort lässt sich nicht sensen.',
+    tip: 'Wähle eines der markierten Wörter.',
+  }
+}
+
+export function scytheCopy(
+  player: PlayerId,
+  word: string,
+  removed: number,
+  kept: number,
+  penalty: number,
+): { title: string; text: string } {
+  const mine = player === 'human'
+  const stones = removed === 1 ? '1 Stein ist' : `${removed} Steine sind`
+  const stay =
+    kept === 0
+      ? ''
+      : kept === 1
+        ? ' 1 Stein bleibt liegen, weil er auch in einem anderen Wort steckt.'
+        : ` ${kept} Steine bleiben liegen, weil sie auch in anderen Wörtern stecken.`
+  return {
+    title: mine ? `Du hast ${word} gesenst` : `Der Computer hat ${word} gesenst`,
+    text: `${stones} zurück in den Beutel gegangen.${stay} ${mine ? 'Dem Computer' : 'Dir'} werden die ${formatPoints(penalty)} für diesen Zug wieder abgezogen.`,
   }
 }
 
