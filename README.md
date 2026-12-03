@@ -36,7 +36,7 @@ Wer mag, legt Cribble wie eine App ab. Danach läuft es auch ohne Internet.
 
 ## Die Sense
 
-Die Variante „Mit Sensen“ lässt sich im Dialog „Neues Spiel“ ein- und ausschalten. Ohne sie gelten die klassischen Regeln.
+Cribble startet mit den klassischen Regeln. Die Variante „Mit Sensen“ schaltest du im Dialog „Neues Spiel“ ein; die Wahl wird gemerkt. Läuft ein Spiel mit Sensen, zeigt die Kopfzeile ein Sensen-Zeichen.
 
 - Im Beutel stecken zwei Sensen. Sie sind keine Buchstaben, zählen nichts und lassen sich weder legen noch tauschen.
 - Liegt zu Beginn deines Zugs eine Sense auf deiner Bank, gilt sie nur in diesem Zug. Am Zugende ist sie weg, und du ziehst einen Stein nach.
@@ -84,7 +84,7 @@ Gemessen am 3. Dezember 2026 auf einem MacBook, lokal:
 | Alle Züge einer Stellung finden | bis 18 ms, mit zwei Blankos rund 240 ms |
 | Antwort des Computers im Spiel | im Mittel 1,0 s, darin 0,7 s bewusste Pause |
 | Tipp des Guides | im Mittel 0,3 s |
-| Tests | 350 |
+| Tests | 351 |
 
 Die Sense in je 40 Partien Computer gegen Computer: Wer eine Sense hält, findet in 97 % der Fälle ein Ziel. Ein Schnitt kostet auf „Mittel“ im Schnitt 21 Punkte, auf „Schwer“ 51 Punkte (höchstens 125). Der mittlere Endstand ändert sich kaum, auf „Schwer“ wächst aber der Abstand zwischen Sieger und Verlierer von 68 auf 89 Punkte.
 

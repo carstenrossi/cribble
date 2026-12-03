@@ -706,3 +706,38 @@
     order: 2;
   }
 }
+
+.scythe-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.4rem;
+  border: 1px solid #c79aa3;
+  border-radius: 999px;
+  background: #fbeef0;
+  color: #7a1f2e;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.scythe-badge:focus-visible {
+  outline: 2px solid #7a1f2e;
+  outline-offset: 2px;
+}
+
+.scythe-badge-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+@media (max-width: 480px) {
+  .scythe-badge span {
+    display: none;
+  }
+
+  .scythe-badge {
+    padding: 0.25rem 0.4rem;
+  }
+}

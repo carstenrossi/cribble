@@ -306,8 +306,21 @@ describe('Game', () => {
     const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain('Mit Sensen')
     expect(dialog.textContent).toContain('Zwei Sensen-Steine im Beutel')
+    // Ohne gespeicherte Wahl ist die Variante aus, auch wenn das laufende Spiel sie hat.
     const toggle = screen.getByRole('checkbox', { name: /Mit Sensen/ })
-    expect(toggle instanceof HTMLInputElement && toggle.checked).toBe(true)
+    expect(toggle instanceof HTMLInputElement && toggle.checked).toBe(false)
+  })
+
+  it('zeigt das Sensen-Zeichen in der Kopfzeile nur in Spielen mit Sensen', async () => {
+    const plain = renderGame(activeGame())
+    await ready()
+    expect(screen.queryByRole('button', { name: /läuft mit Sensen/ })).toBeNull()
+    plain.unmount()
+
+    renderGame(activeGame({ scythes: true }))
+    await ready()
+    fireEvent.click(screen.getByRole('button', { name: /läuft mit Sensen/ }))
+    expect(screen.getByRole('dialog').textContent).toContain('Mit Sensen')
   })
 })
 

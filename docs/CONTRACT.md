@@ -287,7 +287,7 @@ scythe(targetIndex: number): void
 newGame(difficulty: Difficulty, options?: { scythes?: boolean }): void
 ```
 
-`storage.ts`: `loadScythes(storage): boolean` (Standard `true`), `saveScythes(storage, value)`, Schlüssel `cribble.scythes.v1`.
+`storage.ts`: `loadScythes(storage): boolean` (Standard `false`), `saveScythes(storage, value)`, Schlüssel `cribble.scythes.v2`. Läuft das Spiel mit Sensen, zeigt die Kopfzeile ein Sensen-Zeichen.
 
 ## Oberfläche und Guide
 

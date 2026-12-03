@@ -2,7 +2,8 @@ import type { Difficulty, GameState } from '../engine/types.ts'
 
 export const GAME_STORAGE_KEY = 'cribble.game.v1'
 export const DIFFICULTY_STORAGE_KEY = 'cribble.difficulty.v1'
-export const SCYTHES_STORAGE_KEY = 'cribble.scythes.v1'
+// v2: Der Standard ist seitdem „ohne Sensen“; alte Einträge aus v1 gelten nicht mehr.
+export const SCYTHES_STORAGE_KEY = 'cribble.scythes.v2'
 
 export function saveGame(storage: Storage, game: GameState): void {
   storage.setItem(GAME_STORAGE_KEY, JSON.stringify(game))
@@ -38,9 +39,9 @@ export function saveScythes(storage: Storage, value: boolean): void {
   storage.setItem(SCYTHES_STORAGE_KEY, value ? '1' : '0')
 }
 
-/** Standard: mit Sensen. */
+/** Standard: ohne Sensen. */
 export function loadScythes(storage: Storage): boolean {
-  return storage.getItem(SCYTHES_STORAGE_KEY) !== '0'
+  return storage.getItem(SCYTHES_STORAGE_KEY) === '1'
 }
 
 function isGameState(value: unknown): value is GameState {

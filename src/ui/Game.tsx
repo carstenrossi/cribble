@@ -23,6 +23,7 @@ import { ScytheBar } from './ScytheBar.tsx'
 import { ScytheDialog } from './ScytheDialog.tsx'
 import { MoveLog } from './MoveLog.tsx'
 import { rackSlots } from './placement.ts'
+import { ScytheIcon } from './ScytheTile.tsx'
 import { loadScythes } from './storage.ts'
 import { useGame } from './useGame.ts'
 import type { GameDependencies } from './useGame.ts'
@@ -123,6 +124,18 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
       <header className="topbar">
         <h1>Cribble</h1>
         <div className="topbar-tools">
+          {withScythes ? (
+            <button
+              type="button"
+              className="scythe-badge"
+              title="Dieses Spiel läuft mit Sensen. Ändern kannst du das bei „Neues Spiel“."
+              aria-label="Dieses Spiel läuft mit Sensen. Neues Spiel öffnen."
+              onClick={() => setNewGameOpen(true)}
+            >
+              <ScytheIcon className="scythe-badge-icon" />
+              <span>Mit Sensen</span>
+            </button>
+          ) : null}
           <div className="header-extras">
             <GuideToggle enabled={guide.enabled} onChange={guide.setEnabled} />
           </div>
