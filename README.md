@@ -34,6 +34,16 @@ Wer mag, legt Cribble wie eine App ab. Danach läuft es auch ohne Internet.
   - die Regeln in Kurzform mit allen gültigen Wörtern aus zwei Buchstaben.
 - **Bedienung:** Steine antippen oder ziehen, auf Computer und Tablet.
 
+## Die Sense
+
+Die Variante „Mit Sensen“ lässt sich im Dialog „Neues Spiel“ ein- und ausschalten. Ohne sie gelten die klassischen Regeln.
+
+- Im Beutel stecken zwei Sensen. Sie sind keine Buchstaben, zählen nichts und lassen sich weder legen noch tauschen.
+- Liegt zu Beginn deines Zugs eine Sense auf deiner Bank, gilt sie nur in diesem Zug. Am Zugende ist sie weg, und du ziehst einen Stein nach.
+- Statt zu legen kannst du mit ihr einen früheren Zug des Gegners sensen. Seine Steine aus diesem Zug gehen zurück in den Beutel, und ihm werden alle Punkte dieses Zugs wieder abgezogen. Steine, die auch in einem Querwort stecken, bleiben liegen.
+- Das Brett muss dabei heil bleiben: Alles hängt weiter zusammen, und es bleiben keine Buchstabenreste, die kein Wort sind. Verbaute Wörter sind deshalb geschützt, frische sind leichte Ziele.
+- Der Computer zieht Sensen genauso. Auf „Leicht“ setzt er sie nie ein, auf „Mittel“ gelegentlich ab 15 Punkten, auf „Schwer“ immer dann, wenn sie mehr kostet, als sein bester eigener Zug bringt.
+
 ## Entwickeln
 
 Voraussetzung ist Node.js 22.
@@ -74,7 +84,9 @@ Gemessen am 3. Dezember 2026 auf einem MacBook, lokal:
 | Alle Züge einer Stellung finden | bis 18 ms, mit zwei Blankos rund 240 ms |
 | Antwort des Computers im Spiel | im Mittel 1,0 s, darin 0,7 s bewusste Pause |
 | Tipp des Guides | im Mittel 0,3 s |
-| Tests | 275 |
+| Tests | 350 |
+
+Die Sense in je 40 Partien Computer gegen Computer: Wer eine Sense hält, findet in 97 % der Fälle ein Ziel. Ein Schnitt kostet auf „Mittel“ im Schnitt 21 Punkte, auf „Schwer“ 51 Punkte (höchstens 125). Der mittlere Endstand ändert sich kaum, auf „Schwer“ wächst aber der Abstand zwischen Sieger und Verlierer von 68 auf 89 Punkte.
 
 Der Zuggenerator wird in den Tests gegen eine Brute-Force-Suche geprüft: In gespielten Stellungen müssen beide genau dieselben Züge finden.
 
@@ -83,6 +95,7 @@ Der Zuggenerator wird in den Tests gegen eine Brute-Force-Suche geprüft: In ges
 - Die Wortliste ist nicht die offizielle Turnierliste. Einzelne Wörter gelten hier, die dort fehlen, und umgekehrt.
 - Die Worthäufigkeiten stammen aus Film-Untertiteln. Deshalb hält der Computer auf „Leicht“ auch kurze Ausrufe wie OHA oder EH für geläufig.
 - Der Computer plant nicht voraus. Er bewertet weder die Steine, die er behält, noch das Endspiel.
+- Die Sense kann ein Spiel stark drehen, vor allem gegen Züge mit 50-Punkte-Bonus. Einen Deckel für den Abzug gibt es nicht.
 - Es gibt keinen Mehrspieler-Modus.
 
 ## Quellen und Lizenzen
