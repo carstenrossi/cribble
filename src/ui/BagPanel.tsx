@@ -1,5 +1,5 @@
 import { TILE_DISTRIBUTION } from '../engine/board.ts'
-import { BLANK, SCYTHE } from '../engine/types.ts'
+import { BLANK, RACK_SIZE, SCYTHE, SCYTHE_COUNT } from '../engine/types.ts'
 import type { Board, GameState, Tile } from '../engine/types.ts'
 
 export function BagPanel({ game }: { game: GameState }) {
@@ -9,6 +9,9 @@ export function BagPanel({ game }: { game: GameState }) {
     <section className="panel bag-panel" data-tour="bag">
       <h2>Beutel</h2>
       <p className="bag-count">Im Beutel: {steine(game.bag.length)}</p>
+      <div className="bag-bar" aria-hidden="true">
+        <div className="bag-bar-fill" style={{ width: `${bagShare(game) * 100}%` }} />
+      </div>
       <details className="unseen">
         <summary>Noch nicht gesehen</summary>
         <ul className="unseen-grid">
@@ -60,6 +63,16 @@ function countScythe(tiles: readonly Tile[]): number {
     if (tile === SCYTHE) count += 1
   }
   return count
+}
+
+/** Anteil des Beutels, der noch übrig ist, gemessen am Stand nach dem Austeilen. */
+function bagShare(game: GameState): number {
+  let total = 0
+  for (const count of Object.values(TILE_DISTRIBUTION)) total += count
+  if (game.scythes) total += SCYTHE_COUNT
+  const start = total - 2 * RACK_SIZE
+  if (start <= 0) return 0
+  return Math.min(1, Math.max(0, game.bag.length / start))
 }
 
 function steine(count: number): string {

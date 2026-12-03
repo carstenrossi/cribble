@@ -8,7 +8,20 @@
       name="description"
       content="Deutsches Wortlegespiel gegen den Computer, mit Guide für Einsteiger."
     />
-    <meta name="theme-color" content="#063d28" />
+    <meta name="theme-color" content="#0e1116" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      // Design vor dem ersten Bild setzen, damit nichts aufblitzt. Siehe src/ui/theme.ts.
+      try {
+        var theme = localStorage.getItem('cribble.theme.v1')
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.dataset.theme = theme
+      } catch (error) {
+        document.documentElement.dataset.theme = 'dark'
+      }
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Cribble" />

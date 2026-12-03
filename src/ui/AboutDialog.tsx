@@ -52,6 +52,13 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
           <ExternalLink href="https://vite.dev">Vite</ExternalLink> (beide MIT-Lizenz).
         </p>
 
+        <h3>Schriften</h3>
+        <p>
+          <ExternalLink href="https://github.com/rsms/inter">Inter</ExternalLink> und{' '}
+          <ExternalLink href="https://github.com/floriankarsten/space-grotesk">Space Grotesk</ExternalLink>{' '}
+          (beide SIL Open Font License 1.1), mit dem Spiel ausgeliefert.
+        </p>
+
         <h3>Lizenz und Kontakt</h3>
         <p>
           © 2026 Carsten Rossi. Der Quellcode steht unter der PolyForm Noncommercial License 1.0.0.

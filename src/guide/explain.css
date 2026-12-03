@@ -2,7 +2,7 @@
 .ex-card {
   min-width: 0;
   max-width: 100%;
-  color: #241c14;
+  color: var(--ink);
   font: inherit;
   font-size: 0.92rem;
   line-height: 1.45;
@@ -39,14 +39,13 @@
   min-width: 1.9rem;
   min-height: 2rem;
   padding: 0.45rem 0.32rem 0.38rem;
-  border: 1px solid rgba(36, 28, 20, 0.14);
-  border-radius: 3px;
-  background: linear-gradient(180deg, #fffdf8 0%, #f4e6c8 100%);
-  color: #1d1712;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 1px 2px rgba(0, 0, 0, 0.25);
-  font-weight: 750;
+  border: 0;
+  border-radius: 4px;
+  background: var(--tile-bg);
+  color: var(--tile-ink);
+  box-shadow: var(--tile-shadow);
+  font-family: var(--font-game);
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
 }
@@ -85,30 +84,30 @@
 }
 
 .ex-chip-old {
-  background: #efe8dc;
-  color: #8a8176;
+  background: var(--tile-old-bg);
+  color: var(--tile-old-ink);
   box-shadow: none;
   opacity: 0.8;
 }
 
 .ex-chip-dl {
-  background: #b9ddf7;
-  color: #0d3c61;
+  background: var(--dl-bg);
+  color: var(--dl-ink);
 }
 
 .ex-chip-tl {
-  background: #1565c0;
-  color: #fff;
+  background: var(--tl-bg);
+  color: var(--tl-ink);
 }
 
 .ex-chip-dw {
-  background: #f3b2aa;
-  color: #6d1b1b;
+  background: var(--dw-bg);
+  color: var(--dw-ink);
 }
 
 .ex-chip-tw {
-  background: #c62828;
-  color: #fff;
+  background: var(--tw-bg);
+  color: var(--tw-ink);
 }
 
 .ex-chip-blank .ex-chip-letter {
@@ -132,7 +131,7 @@
 }
 
 .ex-bonus {
-  color: #6d4a12;
+  color: var(--guide-ink);
 }
 
 .ex-compact {
@@ -152,8 +151,8 @@
 
 .ex-card {
   padding: 0.75rem 0.85rem;
-  background: #fffaf3;
-  border: 1px solid #e4d3b4;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 10px;
 }
 
@@ -170,12 +169,12 @@
 
 .ex-tip {
   margin-top: 0.45rem;
-  color: #5c5348;
+  color: var(--muted);
 }
 
 .ex-tip-label {
   font-weight: 700;
-  color: #3d342b;
+  color: var(--ink);
 }
 
 .ex-card .ex-text + .ex-text,

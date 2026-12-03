@@ -11,7 +11,7 @@
 }
 
 .pwa-update {
-  border-color: #1f6b45;
+  border-color: var(--accent-line);
 }
 
 .pwa-popover {
@@ -22,11 +22,11 @@
   width: min(16rem, 72vw);
   margin: 0;
   padding: 0.65rem 0.75rem;
-  border: 1px solid #cbbba0;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fffaf3;
-  color: #241c14;
+  background: var(--surface);
+  color: var(--ink);
   font-size: 0.9rem;
   line-height: 1.35;
-  box-shadow: 0 8px 20px rgba(24, 42, 28, 0.16);
+  box-shadow: var(--shadow-md);
 }

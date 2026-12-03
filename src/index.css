@@ -1,3 +1,166 @@
+/* Schriften liegen im Projekt (src/fonts, SIL Open Font License), damit Cribble
+   nichts von fremden Servern lädt und offline vollständig läuft. Nur Latin. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('./fonts/space-grotesk-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Farbsystem „Nacht“. Dunkel ist der Standard; [data-theme='light'] setzt das helle Design.
+   Alle Paare Text/Grund erreichen mindestens WCAG AA (4,5:1), Ränder von Bedienelementen 3:1. */
+:root {
+  color-scheme: dark;
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-game: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+
+  --bg: #0e1116;
+  --surface: #161a21;
+  --surface-2: #1f2530;
+  --ink: #ece8e1;
+  --muted: #9aa3af;
+  --line: #252b35;
+  --border: #666f7d;
+  --turn-bg: #1a1f27;
+  --backdrop: rgba(0, 0, 0, 0.62);
+  --shade: rgba(0, 0, 0, 0.66);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.45);
+
+  --accent: #ffb547;
+  --accent-ink: #ffc46b;
+  --accent-soft: rgba(255, 181, 71, 0.12);
+  --accent-soft-hover: rgba(255, 181, 71, 0.2);
+  --accent-line: rgba(255, 181, 71, 0.6);
+  --focus: #ffb547;
+  --link: #ffc46b;
+  --success-ink: #7dd3a0;
+  --danger-ink: #ff9aa8;
+  --danger-soft: rgba(255, 110, 130, 0.14);
+
+  --scythe: #f2a2b2;
+  --scythe-soft: #3a1c26;
+  --scythe-line: #9a4a60;
+  --scythe-strong: #9a3550;
+  --scythe-strong-hover: #b04060;
+  --scythe-ring: #e06a86;
+
+  --guide-bg: #221d12;
+  --guide-line: #6b5426;
+  --guide-ink: #ffc46b;
+  --toggle-off: #3a414d;
+
+  --board-pad: #0a0c10;
+  --cell: #1a1f27;
+  --tw-bg: #7c2b3b;
+  --tw-ink: #ffd0d7;
+  --dw-bg: #4a2a33;
+  --dw-ink: #f6c3ca;
+  --tl-bg: #24508c;
+  --tl-ink: #d3e4ff;
+  --dl-bg: #22385a;
+  --dl-ink: #bcd5f2;
+  --last-ring: rgba(236, 232, 225, 0.9);
+
+  --tile-bg: #f3eee4;
+  --tile-ink: #121418;
+  --tile-shadow: 0 2px 0 #b7af9f, 0 6px 14px rgba(0, 0, 0, 0.45);
+  --tile-shadow-pending: 0 0 0 2px #ffb547, 0 0 16px rgba(255, 181, 71, 0.45);
+  --tile-old-bg: #2a303b;
+  --tile-old-ink: #aeb5c0;
+
+  --glass-bg:
+    radial-gradient(120% 140% at 20% 120%, rgba(255, 181, 71, 0.16), transparent 60%),
+    radial-gradient(120% 140% at 85% -20%, rgba(90, 140, 255, 0.16), transparent 60%),
+    rgba(36, 42, 54, 0.46);
+  --glass-solid: #1f242d;
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f1ea;
+  --surface: #ffffff;
+  --surface-2: #ece7dc;
+  --ink: #16181d;
+  --muted: #5b6270;
+  --line: #dcd6ca;
+  --border: #7e8490;
+  --turn-bg: #e9e3d6;
+  --backdrop: rgba(28, 22, 16, 0.46);
+  --shade: rgba(28, 22, 16, 0.58);
+  --shadow-lg: 0 16px 40px rgba(40, 30, 10, 0.22);
+  --shadow-md: 0 8px 20px rgba(40, 30, 10, 0.16);
+
+  --accent: #a35f00;
+  --accent-ink: #7a4600;
+  --accent-soft: rgba(163, 95, 0, 0.07);
+  --accent-soft-hover: rgba(163, 95, 0, 0.13);
+  --accent-line: #a35f00;
+  --focus: #a35f00;
+  --link: #7a4600;
+  --success-ink: #1f6b45;
+  --danger-ink: #9f1239;
+  --danger-soft: #fde8ec;
+
+  --scythe: #6e1c34;
+  --scythe-soft: #fbeef0;
+  --scythe-line: #a85e70;
+  --scythe-strong: #6e1c34;
+  --scythe-strong-hover: #541428;
+  --scythe-ring: #6e1c34;
+
+  --guide-bg: #fff8e8;
+  --guide-line: #e6c98a;
+  --guide-ink: #8a5a10;
+  --toggle-off: #c9c0ad;
+
+  --board-pad: #d2caba;
+  --cell: #e2dccf;
+  --tw-bg: #f2b3bc;
+  --tw-ink: #6b1626;
+  --dw-bg: #f8d9dd;
+  --dw-ink: #7a2433;
+  --tl-bg: #9cc0f0;
+  --tl-ink: #0f2f5c;
+  --dl-bg: #d5e4f7;
+  --dl-ink: #1d3e6b;
+  --last-ring: #16181d;
+
+  --tile-bg: #ffffff;
+  --tile-ink: #16181d;
+  --tile-shadow: 0 0 0 1px #c9c0ad, 0 2px 0 #c9c0ad, 0 4px 10px rgba(40, 30, 10, 0.12);
+  --tile-shadow-pending: 0 0 0 2px #a35f00, 0 4px 10px rgba(40, 30, 10, 0.12);
+  --tile-old-bg: #ece7dc;
+  --tile-old-ink: #5b6270;
+
+  --glass-bg:
+    radial-gradient(120% 140% at 20% 120%, rgba(255, 170, 60, 0.18), transparent 60%),
+    radial-gradient(120% 140% at 85% -20%, rgba(80, 130, 255, 0.14), transparent 60%),
+    rgba(255, 255, 255, 0.55);
+  --glass-solid: #ffffff;
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(40, 30, 10, 0.08),
+    0 12px 32px rgba(60, 45, 20, 0.18);
+}
+
 *,
 *::before,
 *::after {
@@ -12,6 +175,8 @@ body,
 }
 
 body {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-ui);
   line-height: 1.4;
+  background: var(--bg);
+  color: var(--ink);
 }

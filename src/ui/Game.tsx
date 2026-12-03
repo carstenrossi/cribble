@@ -24,6 +24,8 @@ import { ScytheDialog } from './ScytheDialog.tsx'
 import { MoveLog } from './MoveLog.tsx'
 import { rackSlots } from './placement.ts'
 import { ScytheIcon } from './ScytheTile.tsx'
+import { ThemeToggle } from './ThemeToggle.tsx'
+import { useTheme } from './theme.ts'
 import { loadScythes } from './storage.ts'
 import { useGame } from './useGame.ts'
 import type { GameDependencies } from './useGame.ts'
@@ -42,6 +44,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
   const { status, game, placement, preview, lastRejection, thinking, resumed, dict } = model
   const withScythes = game.scythes === true
   const scytheMode = useScytheMode(model)
+  const theme = useTheme(deps?.storage ?? safeLocalStorage())
   const [newGameOpen, setNewGameOpen] = useState(false)
   const [passOpen, setPassOpen] = useState(false)
   const [exchangeOpen, setExchangeOpen] = useState(false)
@@ -136,12 +139,19 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
               <span>Mit Sensen</span>
             </button>
           ) : null}
+          <ThemeToggle theme={theme.theme} onToggle={theme.toggle} />
           <div className="header-extras">
             <GuideToggle enabled={guide.enabled} onChange={guide.setEnabled} />
           </div>
           <InstallButton />
-          <button type="button" className="button button-primary" onClick={() => setNewGameOpen(true)}>
-            Neues Spiel
+          <button
+            type="button"
+            className="button"
+            aria-label="Neues Spiel"
+            title="Neues Spiel"
+            onClick={() => setNewGameOpen(true)}
+          >
+            Neu
           </button>
         </div>
       </header>
@@ -324,4 +334,12 @@ function rejectionCells(reason: RejectionReason | null): Cell[] {
     return cells
   }
   return []
+}
+
+function safeLocalStorage(): Storage | undefined {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
 }

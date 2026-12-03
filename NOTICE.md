@@ -40,6 +40,14 @@ Sie verbindet beide Quellen: jedes Wort der Wortliste mit seiner Häufigkeitskla
 - **Steinverteilung, Punktwerte und Prämienfelder** (`src/engine/board.ts`): die öffentlich dokumentierte Verteilung der deutschsprachigen Ausgabe mit 102 Steinen und das übliche Brett mit 15 × 15 Feldern. Spielregeln als solche sind nicht urheberrechtlich geschützt; Texte, Erklärungen und Gestaltung in diesem Projekt sind eigene.
 - **Wortgültigkeit:** Es gilt allein die Wortliste oben. Sie ist nicht die offizielle Turnierliste und stimmt nicht in jedem Wort mit ihr überein.
 
+## Schriften
+
+Beide Schriften liegen im Repository unter `src/fonts` und werden mit dem Spiel ausgeliefert. Cribble lädt keine Schriften von fremden Servern.
+
+- **Inter** (Datei `inter-latin-wght-normal.woff2`), Copyright 2016 The Inter Project Authors ([github.com/rsms/inter](https://github.com/rsms/inter)). Lizenz: [SIL Open Font License 1.1](https://openfontlicense.org), Text in `src/fonts/Inter-OFL.txt`.
+- **Space Grotesk** (Datei `space-grotesk-latin-wght-normal.woff2`), Copyright 2020 The Space Grotesk Project Authors ([github.com/floriankarsten/space-grotesk](https://github.com/floriankarsten/space-grotesk)). Lizenz: [SIL Open Font License 1.1](https://openfontlicense.org), Text in `src/fonts/SpaceGrotesk-OFL.txt`.
+- **Verarbeitung:** jeweils nur der lateinische Zeichensatz als variable WOFF2-Datei, in dieser Form bezogen über die Pakete `@fontsource-variable/inter` und `@fontsource-variable/space-grotesk` (Version 5.3.0). Die Schriften sind nicht verändert.
+
 ## Software Dritter
 
 Zur Laufzeit im Browser:
