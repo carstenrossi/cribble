@@ -304,6 +304,15 @@
   backdrop-filter: blur(20px) saturate(170%);
 }
 
+/* Bank und Aktionen. Breit: zwei Zeilen untereinander. Schmal: eine gemeinsame Glasleiste. */
+.dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+}
+
 /* Glas nur, wo es erwünscht ist: weniger Transparenz oder mehr Kontrast ergibt eine feste Leiste. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .rack {
@@ -316,10 +325,41 @@
 
 /* Schmale Fenster: Die Bank bleibt unten im Blick, das Brett scrollt darunter durch. */
 @media (max-width: 720px) {
-  .rack {
+  .dock {
     position: sticky;
     bottom: 0.5rem;
     z-index: 5;
+    gap: 0.3rem;
+    width: min(var(--board-size), 100%);
+    padding: 0.45rem 0.5rem 0.5rem;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+  }
+
+  /* Die Leiste trägt das Glas, die Bank darin ist nur noch eine Reihe Steine. */
+  .dock .rack {
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 720px) and (prefers-reduced-transparency: reduce),
+  (max-width: 720px) and (prefers-contrast: more) {
+  .dock {
+    background: var(--glass-solid);
+    border-color: var(--border);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

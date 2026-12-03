@@ -163,7 +163,7 @@ describe('currentHint', () => {
     )
     expect(hint.title).toBe('Das passt')
     expect(hint.text).toContain('HAUS und AU bringt 12 Punkte')
-    expect(hint.text).toContain('Bestätige den Zug')
+    expect(hint.text).toContain('Tippe auf „Legen“')
   })
 
   it('sagt bei einem Punkt die Einzahl', () => {

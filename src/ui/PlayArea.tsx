@@ -21,6 +21,7 @@ export function PlayArea({
   highlights,
   departing,
   banner,
+  dock,
   disabled = false,
   onTileClick,
   onScytheTap,
@@ -32,6 +33,8 @@ export function PlayArea({
   departing?: readonly DepartingBoardTile[]
   /** Leiste direkt über dem Brett, zum Beispiel der Sensenmodus. */
   banner?: ReactNode
+  /** Aktionen unter der Bank. Auf schmalen Fenstern liegen beide in einer Leiste. */
+  dock?: ReactNode
   disabled?: boolean
   onTileClick?(cell: Cell): void
   onScytheTap?(slotId: number): void
@@ -95,22 +98,25 @@ export function PlayArea({
           onPendingClick={disabled ? undefined : handlePendingClick}
           onTileClick={onTileClick}
         />
-        <Rack
-          slots={rackSlots(placement)}
-          selectedSlotId={placement.selectedSlotId}
-          disabled={disabled}
-          scytheActive={onTileClick !== undefined}
-          onScytheTap={onScytheTap}
-          onSelect={(slotId) => {
-            if (!disabled) onPlacementChange(selectSlot(placement, slotId))
-          }}
-          onDropFromBoard={(slotId) => {
-            if (!disabled) onPlacementChange(returnTile(placement, slotId))
-          }}
-          onReorder={(slotId, toIndex) => {
-            if (!disabled) onPlacementChange(moveSlot(placement, slotId, toIndex))
-          }}
-        />
+        <div className="dock">
+          <Rack
+            slots={rackSlots(placement)}
+            selectedSlotId={placement.selectedSlotId}
+            disabled={disabled}
+            scytheActive={onTileClick !== undefined}
+            onScytheTap={onScytheTap}
+            onSelect={(slotId) => {
+              if (!disabled) onPlacementChange(selectSlot(placement, slotId))
+            }}
+            onDropFromBoard={(slotId) => {
+              if (!disabled) onPlacementChange(returnTile(placement, slotId))
+            }}
+            onReorder={(slotId, toIndex) => {
+              if (!disabled) onPlacementChange(moveSlot(placement, slotId, toIndex))
+            }}
+          />
+          {dock}
+        </div>
       </div>
       {blankTarget !== null && !disabled ? (
         <BlankDialog onChoose={handleChoose} onCancel={() => setBlankTarget(null)} />

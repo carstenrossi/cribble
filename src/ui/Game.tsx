@@ -196,31 +196,33 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
                   <ScytheBar options={model.scytheOptions} onCancel={scytheMode.cancel} />
                 ) : null
               }
+              dock={
+                <Controls
+                  preview={preview}
+                  lastRejection={lastRejection}
+                  canConfirm={acting && placement.pending.length > 0}
+                  canRecall={acting && placement.pending.length > 0}
+                  canShuffle={acting}
+                  canPass={acting}
+                  canExchange={acting && !exchangeBlocked}
+                  scytheHint={acting && model.scytheOptions !== null}
+                  exchangeTitle={
+                    exchangeBlocked
+                      ? `Tauschen geht erst ab ${MIN_BAG_FOR_EXCHANGE} Steinen im Beutel.`
+                      : undefined
+                  }
+                  onConfirm={model.confirmMove}
+                  onRecall={model.recall}
+                  onShuffle={model.shuffle}
+                  onExchange={openExchange}
+                  onPass={() => setPassOpen(true)}
+                />
+              }
               disabled={locked || status !== 'ready'}
               onTileClick={scytheMode.active ? scytheMode.pick : undefined}
               onScytheTap={yourTurn && model.scytheOptions !== null ? tapScythe : undefined}
             />
           </div>
-          <Controls
-            preview={preview}
-            lastRejection={lastRejection}
-            canConfirm={acting && placement.pending.length > 0}
-            canRecall={acting && placement.pending.length > 0}
-            canShuffle={acting}
-            canPass={acting}
-            canExchange={acting && !exchangeBlocked}
-            scytheHint={acting && model.scytheOptions !== null}
-            exchangeTitle={
-              exchangeBlocked
-                ? `Tauschen geht erst ab ${MIN_BAG_FOR_EXCHANGE} Steinen im Beutel.`
-                : undefined
-            }
-            onConfirm={model.confirmMove}
-            onRecall={model.recall}
-            onShuffle={model.shuffle}
-            onExchange={openExchange}
-            onPass={() => setPassOpen(true)}
-          />
         </section>
         <aside className="sidebar">
           <ScorePanel game={game} thinking={thinking} />

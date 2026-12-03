@@ -102,10 +102,10 @@ describe('Game', () => {
     expect(document.querySelector('[data-player="human"]')?.textContent).toBe('12')
     expect(document.querySelector('[data-player="computer"]')?.textContent).toBe('7')
     const actions = document.querySelector('[data-tour="actions"]')
-    for (const label of ['Zug bestätigen', 'Zurücknehmen', 'Mischen', 'Tauschen', 'Passen']) {
+    for (const label of ['Legen', 'Zurücknehmen', 'Mischen', 'Tauschen', 'Passen']) {
       expect(actions?.textContent).toContain(label)
     }
-    const confirm = screen.getByRole('button', { name: 'Zug bestätigen' })
+    const confirm = screen.getByRole('button', { name: /^Legen/ })
     expect(confirm instanceof HTMLButtonElement && confirm.disabled).toBe(true)
     expect(screen.getByRole('button', { name: 'Neues Spiel' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Sense' })).toBeNull()
@@ -130,7 +130,11 @@ describe('Game', () => {
       fireEvent.click(screen.getByRole('button', { name: `Stein ${letter}` }))
       fireEvent.click(cell(row, col))
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Zug bestätigen' }))
+    // Die Punkte stehen im Knopf, die Wörter darunter.
+    expect(screen.getByRole('button', { name: /^Legen · \d+ Punkte?$/ })).toBeTruthy()
+    expect(document.querySelector('.preview.is-valid')?.textContent).toBe('HAUS')
+    expect(document.querySelector('.dock [data-tour="actions"]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Legen/ }))
     await waitFor(() => {
       expect(document.querySelector('[data-tour="log"]')?.textContent).toContain('HAUS')
     })
@@ -215,7 +219,7 @@ describe('Game', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Stein H' }))
     fireEvent.click(cell(7, 6))
-    fireEvent.click(screen.getByRole('button', { name: 'Zug bestätigen' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Legen/ }))
     expect(screen.getByRole('heading', { name: 'Die Mitte fehlt' })).toBeTruthy()
     expect(cell(7, 7).className).toContain('hl-error')
     expect(document.querySelector('.preview.is-alert')?.textContent).toContain(
@@ -284,7 +288,7 @@ describe('Game', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sense' }))
     expect(screen.getByText('Gerade lässt sich kein Wort sensen.')).toBeTruthy()
     expect(screen.queryByText(/Du hast eine Sense/)).toBeNull()
-    for (const label of ['Zug bestätigen', 'Zurücknehmen', 'Mischen', 'Tauschen', 'Passen']) {
+    for (const label of ['Legen', 'Zurücknehmen', 'Mischen', 'Tauschen', 'Passen']) {
       const button = screen.getByRole('button', { name: label })
       expect(button instanceof HTMLButtonElement && button.disabled).toBe(true)
     }

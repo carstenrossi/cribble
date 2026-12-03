@@ -802,3 +802,95 @@
     padding: 0.25rem 0.6rem;
   }
 }
+
+/* Schmale Fenster: Die Aktionen liegen mit der Bank in der Glasleiste (board.css, .dock). */
+@media (max-width: 720px) {
+  .dock .actions {
+    width: 100%;
+    justify-content: center;
+    gap: 0.3rem;
+  }
+
+  .dock .actions-buttons {
+    justify-content: center;
+    gap: 0.3rem;
+  }
+
+  .dock .button {
+    padding-inline: 0.65rem;
+    font-size: 0.875rem;
+    background: var(--surface);
+  }
+
+  .dock .button-primary {
+    background: var(--accent-soft);
+  }
+
+  .dock .preview,
+  .dock .scythe-hint {
+    flex: 1 0 100%;
+    text-align: center;
+    font-size: 0.875rem;
+  }
+}
+
+/* Breite Fenster: Die Seitenleiste darf scrollen, statt das Protokoll abzuschneiden. */
+@media (min-width: 1000px) {
+  .sidebar {
+    overflow-x: hidden;
+    overflow-y: auto;
+    gap: 1.1rem;
+  }
+
+  /* Das Protokoll füllt den Rest, schrumpft aber nie unter rund vier Zeilen.
+     Reicht die Höhe dafür nicht, scrollt die Seitenleiste als Ganzes. */
+  .move-log {
+    flex: 1 1 9.5rem;
+    min-height: 9.5rem;
+  }
+
+  .log-list {
+    min-height: 0;
+  }
+
+  .sidebar > .credits-line {
+    flex: none;
+  }
+
+  /* Der Guide nimmt höchstens die halbe Höhe und scrollt dann in sich. */
+  .game-main.has-guide .guide-slot {
+    max-height: calc((100vh - 5rem) * 0.5);
+    overflow-y: auto;
+  }
+}
+
+/* Breit, aber niedrig: Guide und Seitenleiste rücken zusammen. */
+@media (min-width: 1000px) and (max-height: 820px) {
+  .game-main.has-guide .panel.guide-panel {
+    padding: 0.55rem 0.75rem 0.6rem;
+  }
+
+  .game-main.has-guide .guide-slot {
+    max-height: calc((100vh - 5rem) * 0.36);
+  }
+
+  .sidebar {
+    gap: 0.8rem;
+  }
+
+  .sidebar > .panel + .panel {
+    padding-top: 0.8rem;
+  }
+
+  .panel h2 {
+    margin-bottom: 0.45rem;
+  }
+
+  .score-player {
+    padding-block: 0.45rem;
+  }
+
+  .score-points {
+    font-size: 1.6rem;
+  }
+}

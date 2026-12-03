@@ -50,12 +50,12 @@ export const tourSteps: readonly TourStep[] = [
   {
     title: 'So legst du',
     target: 'rack',
-    text: 'Tippe einen Stein an und danach das Feld, auf das er soll. Du kannst den Stein auch auf das Feld ziehen. Tippe einen gelegten Stein noch einmal an, dann liegt er wieder auf der Bank. Fest ist der Zug erst, wenn du ihn bestätigst.',
+    text: 'Tippe einen Stein an und danach das Feld, auf das er soll. Du kannst den Stein auch auf das Feld ziehen. Tippe einen gelegten Stein noch einmal an, dann liegt er wieder auf der Bank. Fest ist der Zug erst, wenn du auf „Legen“ tippst.',
   },
   {
-    title: 'Bestätigen, tauschen, passen',
+    title: 'Legen, tauschen, passen',
     target: 'actions',
-    text: 'Unter den Knöpfen siehst du vorher, welche Wörter der Zug bilden würde und wie viele Punkte das gibt. „Zug bestätigen“ macht ihn fest. Fällt dir nichts ein, tausche Steine — das verbraucht den Zug — oder passe, dann ist der Computer dran.',
+    text: 'Der Knopf „Legen“ zeigt vorher, wie viele Punkte der Zug gibt, darunter stehen die Wörter, die er bildet. Ein Tipp auf „Legen“ macht ihn fest. Fällt dir nichts ein, tausche Steine — das verbraucht den Zug — oder passe, dann ist der Computer dran.',
   },
   {
     title: 'Anlegen',
@@ -252,7 +252,7 @@ export const hintTexts = {
     const head = list.length > 0 ? `${list} bringt` : 'Der Zug bringt'
     return {
       title: 'Das passt',
-      text: `${head} ${formatPoints(points)}. Bestätige den Zug oder probiere, ob noch mehr geht.`,
+      text: `${head} ${formatPoints(points)}. Tippe auf „Legen“ oder probiere, ob noch mehr geht.`,
     }
   },
   invalid(reason: RejectionReason): HintCopy {
@@ -882,7 +882,7 @@ export const tipLabels = {
   place: 'Für mich legen',
   close: 'Tipp schließen',
   notBest: 'Es gibt vielleicht noch bessere Züge.',
-  placeNote: 'Die Steine lege ich aufs Brett. Fest wird der Zug erst, wenn du ihn bestätigst.',
+  placeNote: 'Die Steine lege ich aufs Brett. Fest wird der Zug erst, wenn du auf „Legen“ tippst.',
   error: 'Der Tipp hat gerade nicht geklappt. Versuch es noch einmal.',
 }
 

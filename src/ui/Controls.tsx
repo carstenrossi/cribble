@@ -41,7 +41,7 @@ export function Controls({
       ) : null}
       <div className="actions-buttons">
         <button type="button" className="button button-primary" disabled={!canConfirm} onClick={onConfirm}>
-          Zug bestätigen
+          {confirmLabel(preview)}
         </button>
         <button type="button" className="button" disabled={!canRecall} onClick={onRecall}>
           Zurücknehmen
@@ -69,6 +69,13 @@ export function Controls({
   )
 }
 
+/** „Legen“, bei gültigem Zug mit den Punkten: „Legen · 8 Punkte“. */
+function confirmLabel(preview: MovePreview): string {
+  if (preview.kind !== 'valid') return 'Legen'
+  const points = preview.score.total
+  return `Legen · ${points} ${points === 1 ? 'Punkt' : 'Punkte'}`
+}
+
 function Preview({
   preview,
   lastRejection,
@@ -85,13 +92,12 @@ function Preview({
   }
   if (preview.kind === 'valid') {
     const words = preview.words.map((word) => word.text).join(', ')
-    const points = preview.score.total
-    const unit = points === 1 ? 'Punkt' : 'Punkte'
     const bonus =
       preview.score.bingoBonus > 0 ? `, inklusive ${preview.score.bingoBonus} Bonus` : ''
+    // Die Punkte stehen im Knopf „Legen“. Hier bleiben die Wörter und der Bonus.
     return (
       <p className="preview is-valid">
-        {words} = {points} {unit}
+        {words}
         {bonus}
       </p>
     )
