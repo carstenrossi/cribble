@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AiClient } from '../aiClient.ts'
 import { createEmptyBoard } from '../engine/board.ts'
 import type { GameState, GeneratedMove, TurnRecord } from '../engine/types.ts'
+import { TipCard } from './TipCard.tsx'
+import { tipView } from './tip.ts'
 import { useTip } from './useTip.ts'
 
 afterEach(() => {
@@ -143,5 +145,57 @@ describe('useTip', () => {
     await waitFor(() => {
       expect(result.current.state.status).toBe('idle')
     })
+  })
+})
+
+describe('TipCard und Sense', () => {
+  const note = 'Auch die Sense ist eine Möglichkeit. Der höchste Abzug wäre 18 Punkte.'
+  const compare = 'Dieser Zug bringt dir 5 Punkte, die Sense kostet den Computer bis zu 18 Punkte.'
+  const handlers = {
+    onRequest() {},
+    onMore() {},
+    onPlace() {},
+    onClose() {},
+  }
+
+  it('nennt die Sense im Leerlauf und auf Stufe 3 den Vergleich, ohne zu raten', () => {
+    const idle = render(
+      <TipCard canAsk state={{ status: 'idle' }} view={null} none={null} scytheNote={note} scytheCompare={compare} {...handlers} />,
+    )
+    expect(idle.container.textContent).toContain(note)
+    expect(idle.container.textContent).not.toContain('Dieser Zug bringt')
+    idle.unmount()
+
+    const move = sample()
+    const early = render(
+      <TipCard
+        canAsk
+        state={{ status: 'ready', move, stage: 1 }}
+        view={tipView(move, 1, ['H', 'A'])}
+        none={null}
+        scytheNote={note}
+        scytheCompare={compare}
+        {...handlers}
+      />,
+    )
+    expect(early.container.textContent).toContain(note)
+    expect(early.container.textContent).not.toContain('Dieser Zug bringt')
+    early.unmount()
+
+    const ready = render(
+      <TipCard
+        canAsk
+        state={{ status: 'ready', move, stage: 3 }}
+        view={tipView(move, 3, ['H', 'A'])}
+        none={null}
+        scytheNote={note}
+        scytheCompare={compare}
+        {...handlers}
+      />,
+    )
+    expect(ready.container.textContent).toContain(note)
+    expect(ready.container.textContent).toContain(compare)
+    expect(note).not.toMatch(/besser|nimm|solltest/i)
+    expect(compare).not.toMatch(/besser|nimm|solltest/i)
   })
 })

@@ -3,7 +3,7 @@
  * die Punkte stehen in move.score.
  */
 
-import { BLANK, BOARD_SIZE, MIN_BAG_FOR_EXCHANGE } from '../engine/types.ts'
+import { BLANK, BOARD_SIZE, MIN_BAG_FOR_EXCHANGE, SCYTHE } from '../engine/types.ts'
 import type { Cell, FormedWord, GeneratedMove, Tile } from '../engine/types.ts'
 import { placeTile, recallAll } from '../ui/placement.ts'
 import type { PlacementState } from '../ui/placement.ts'
@@ -66,7 +66,7 @@ export function placeTip(placement: PlacementState, move: GeneratedMove): Placem
   const used = new Set<number>()
   for (const item of move.move.placements) {
     const slot = state.slots.find((candidate) => {
-      if (used.has(candidate.id)) return false
+      if (used.has(candidate.id) || candidate.tile === SCYTHE) return false
       return item.blank ? candidate.tile === BLANK : candidate.tile === item.letter
     })
     if (!slot) return null

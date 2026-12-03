@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { guideLabels, tourSteps } from './texts.ts'
+import { guideLabels, tourStepsFor } from './texts.ts'
 import './guide.css'
 
 const PAD = 10
@@ -57,17 +57,21 @@ export function placeTourCard(
 
 export function Tour({
   step,
+  scythes = false,
   onNext,
   onPrev,
   onEnd,
 }: {
   step: number
+  /** Spiele mit Sensen haben einen Schritt mehr. */
+  scythes?: boolean
   onNext(): void
   onPrev(): void
   onEnd(): void
 }) {
-  const current = tourSteps[step] ?? tourSteps[0]
-  const last = step >= tourSteps.length - 1
+  const steps = tourStepsFor({ scythes })
+  const current = steps[step] ?? steps[0]
+  const last = step >= steps.length - 1
   const cardRef = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   const [layout, setLayout] = useState<{ top: number; left: number; spot: Rect | null }>({
@@ -120,7 +124,7 @@ export function Tour({
       window.removeEventListener('scroll', update, true)
       observer?.disconnect()
     }
-  }, [current?.target, step])
+  }, [current?.target, current?.title, step, scythes])
 
   useEffect(() => {
     nextRef.current?.focus()
@@ -158,7 +162,7 @@ export function Tour({
         ref={cardRef}
         style={{ top: layout.top, left: layout.left }}
       >
-        <p className="tour-kicker">{guideLabels.step(step + 1, tourSteps.length)}</p>
+        <p className="tour-kicker">{guideLabels.step(step + 1, steps.length)}</p>
         <h2 id="tour-title">{current.title}</h2>
         <p className="tour-text">{current.text}</p>
         <div className="tour-actions">

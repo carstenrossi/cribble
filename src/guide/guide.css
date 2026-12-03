@@ -90,6 +90,10 @@
   line-height: 1.4;
 }
 
+.guide-tip-scythe {
+  margin-top: 0.45rem;
+}
+
 .guide-earlier {
   margin-top: 0.45rem;
 }
@@ -207,6 +211,29 @@
   margin: 0.2rem 0 0.35rem;
   font-size: 1rem;
   font-weight: 750;
+}
+
+.rules-scythe-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rules-scythe-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  color: #6e1c34;
+}
+
+.rules-scythe {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.rules-scythe li {
+  margin: 0.4rem 0;
+  line-height: 1.4;
 }
 
 .rules-table {

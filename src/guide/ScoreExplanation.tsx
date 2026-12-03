@@ -1,5 +1,11 @@
 import type { Premium } from '../engine/types.ts'
-import type { RejectionExplanation, ScoreExplanation as ScoreModel, ScorePart, TurnExplanation } from './explain.ts'
+import type {
+  RejectionExplanation,
+  ScoreExplanation as ScoreModel,
+  ScorePart,
+  ScythePlan,
+  TurnExplanation,
+} from './explain.ts'
 import { BLANK_CHIP_LABEL, PREMIUM_LABEL } from './texts.ts'
 import './explain.css'
 
@@ -38,6 +44,26 @@ export function RejectionCard({ explanation }: { explanation: RejectionExplanati
         <span className="ex-tip-label">Tipp: </span>
         {explanation.tip}
       </p>
+    </section>
+  )
+}
+
+export function ScythePlanCard({ plan }: { plan: ScythePlan }) {
+  return (
+    <section className="ex-card">
+      <h3 className="ex-title">{plan.title}</h3>
+      {plan.paragraphs.map((paragraph) => (
+        <p className="ex-text" key={paragraph}>
+          {paragraph}
+        </p>
+      ))}
+      {plan.items.length > 0 ? (
+        <ul className="ex-list">
+          {plan.items.map((item, index) => (
+            <li key={`${item}-${index}`}>{item}</li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   )
 }

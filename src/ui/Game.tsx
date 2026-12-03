@@ -39,6 +39,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
     computerDelayMs: deps?.computerDelayMs,
   })
   const { status, game, placement, preview, lastRejection, thinking, resumed, dict } = model
+  const withScythes = game.scythes === true
   const scytheMode = useScytheMode(model)
   const [newGameOpen, setNewGameOpen] = useState(false)
   const [passOpen, setPassOpen] = useState(false)
@@ -47,7 +48,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
   const [rulesOpen, setRulesOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const autoOpened = useRef(false)
-  const guide = useGuide(deps?.storage)
+  const guide = useGuide(deps?.storage, { scythes: withScythes })
   useAutoTour({
     enabled: guide.enabled,
     tourSeen: guide.tourSeen,
@@ -64,7 +65,10 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
     rulesOpen ||
     aboutOpen ||
     scytheMode.chosen !== null
-  const extras = useGuideExtras(model, guide.enabled)
+  const extras = useGuideExtras(model, guide.enabled, {
+    active: scytheMode.active,
+    chosen: scytheMode.chosen,
+  })
   const hint = guide.enabled
     ? currentHint({
         status,
@@ -74,6 +78,9 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
         thinking,
         placedCount: placement.pending.length,
         rack: game.players.human.rack,
+        scytheMode: scytheMode.chosen ? 'confirming' : scytheMode.active ? 'choosing' : 'off',
+        scytheOptions: model.scytheOptions,
+        scytheChosen: scytheMode.chosen,
       })
     : null
 
@@ -252,11 +259,12 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
       ) : null}
       {aboutOpen ? <AboutDialog onClose={() => setAboutOpen(false)} /> : null}
       {guide.enabled && rulesOpen ? (
-        <RulesSummary dict={dict} onClose={() => setRulesOpen(false)} />
+        <RulesSummary dict={dict} scythes={withScythes} onClose={() => setRulesOpen(false)} />
       ) : null}
       {guide.enabled && guide.tourStep !== null && !modalOpen ? (
         <Tour
           step={guide.tourStep}
+          scythes={withScythes}
           onNext={guide.nextStep}
           onPrev={guide.prevStep}
           onEnd={guide.endTour}

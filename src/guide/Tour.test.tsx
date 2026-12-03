@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Tour, placeTourCard } from './Tour.tsx'
-import { tourSteps } from './texts.ts'
+import { tourSteps, tourStepsFor } from './texts.ts'
 import { TOUR_STORAGE_KEY, useGuide } from './useGuide.ts'
 
 afterEach(() => {
@@ -33,8 +33,8 @@ function memoryStorage(): Storage {
   }
 }
 
-function Harness({ storage }: { storage: Storage }) {
-  const guide = useGuide(storage)
+function Harness({ storage, scythes = false }: { storage: Storage; scythes?: boolean }) {
+  const guide = useGuide(storage, { scythes })
   return (
     <div>
       <button type="button" onClick={guide.startTour}>
@@ -45,6 +45,7 @@ function Harness({ storage }: { storage: Storage }) {
       ) : (
         <Tour
           step={guide.tourStep}
+          scythes={scythes}
           onNext={guide.nextStep}
           onPrev={guide.prevStep}
           onEnd={guide.endTour}
@@ -86,6 +87,57 @@ describe('Tour', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.getByText('geschlossen')).toBeTruthy()
     expect(storage.getItem(TOUR_STORAGE_KEY)).toBe('1')
+  })
+
+  it('zählt mit und ohne Sensen und beendet den letzten Schritt', () => {
+    for (const scythes of [false, true]) {
+      const storage = memoryStorage()
+      const steps = tourStepsFor({ scythes })
+      const { unmount } = render(<Harness storage={storage} scythes={scythes} />)
+      fireEvent.click(screen.getByRole('button', { name: 'auf' }))
+      for (let step = 0; step < steps.length; step += 1) {
+        expect(screen.getByText(`Schritt ${step + 1} von ${steps.length}`)).toBeTruthy()
+        expect(screen.getByRole('heading', { name: steps[step]?.title })).toBeTruthy()
+        const name = step === steps.length - 1 ? "Los geht's" : 'Weiter'
+        fireEvent.click(screen.getByRole('button', { name: name }))
+      }
+      expect(screen.getByText('geschlossen')).toBeTruthy()
+      expect(storage.getItem(TOUR_STORAGE_KEY)).toBe('1')
+      unmount()
+    }
+  })
+
+  it('zeigt die Sense vor dem Guide und hebt die Bank hervor', () => {
+    const steps = tourStepsFor({ scythes: true })
+    const sense = steps.length - 2
+    expect(steps[sense]?.title).toBe('Die Sense')
+    expect(steps[sense]?.target).toBe('rack')
+    expect(steps[steps.length - 1]?.title).toBe('Der Guide')
+    expect(tourStepsFor({ scythes: false }).map((step) => step.title)).not.toContain('Die Sense')
+
+    const rack = document.createElement('div')
+    rack.dataset.tour = 'rack'
+    document.body.append(rack)
+    rack.getBoundingClientRect = () => ({
+      x: 20,
+      y: 400,
+      top: 400,
+      left: 20,
+      bottom: 460,
+      right: 280,
+      width: 260,
+      height: 60,
+      toJSON() {
+        return {}
+      },
+    })
+    render(<Tour step={sense} scythes onNext={() => {}} onPrev={() => {}} onEnd={() => {}} />)
+    expect(screen.getByText(`Schritt ${sense + 1} von ${steps.length}`)).toBeTruthy()
+    expect(document.querySelector('[data-tour-spot="rack"]')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Die Sense' }).parentElement?.textContent).toContain(
+      'Sonderstein',
+    )
+    rack.remove()
   })
 
   it('beendet die Tour beim letzten Schritt', () => {

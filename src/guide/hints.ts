@@ -1,6 +1,13 @@
 import { isBoardEmpty } from '../engine/board.ts'
-import { BLANK, MIN_BAG_FOR_EXCHANGE } from '../engine/types.ts'
-import type { GameState, RejectionReason, Tile, TurnRecord } from '../engine/types.ts'
+import { BLANK, MIN_BAG_FOR_EXCHANGE, SCYTHE } from '../engine/types.ts'
+import type {
+  GameState,
+  RejectionReason,
+  ScytheOptions,
+  ScytheTarget,
+  Tile,
+  TurnRecord,
+} from '../engine/types.ts'
 import type { MovePreview } from '../ui/useGame.ts'
 import type { AwkwardKind, ComputerNews, HintCopy } from './texts.ts'
 import { hintTexts } from './texts.ts'
@@ -15,6 +22,12 @@ export interface HintContext {
   placedCount: number
   /** Steine der eigenen Bank, inklusive der gerade aufgelegten. */
   rack: readonly Tile[]
+  /** Sensenmodus der Oberfläche. */
+  scytheMode: 'off' | 'choosing' | 'confirming'
+  /** Nur gesetzt, wenn du am Zug bist und eine Sense hältst. */
+  scytheOptions: ScytheOptions | null
+  /** Gewähltes Ziel, solange du das Sensen bestätigst. */
+  scytheChosen: ScytheTarget | null
 }
 
 const VOWELS = new Set(['A', 'E', 'I', 'O', 'U', 'Ä', 'Ö', 'Ü'])
@@ -25,6 +38,9 @@ export function currentHint(ctx: HintContext): HintCopy {
   if (ctx.game.result) return hintTexts.gameOver(ctx.game.result)
   if (ctx.thinking) return hintTexts.thinking()
   if (ctx.lastRejection) return hintTexts.rejected()
+  if (ctx.scytheMode !== 'off') {
+    return hintTexts.scytheMode(ctx.scytheMode, ctx.scytheOptions, ctx.scytheChosen)
+  }
 
   const yours = isYourTurn(ctx)
   if (yours && ctx.placedCount > 0 && ctx.preview.kind === 'valid') {
@@ -38,6 +54,9 @@ export function currentHint(ctx: HintContext): HintCopy {
   }
   if (yours && ctx.placedCount === 0 && isBoardEmpty(ctx.game.board)) {
     return hintTexts.firstMove()
+  }
+  if (yours && ctx.placedCount === 0 && ctx.scytheOptions !== null) {
+    return hintTexts.holdingScythe(ctx.scytheOptions)
   }
 
   const news = yours && ctx.placedCount === 0 ? lastComputerNews(ctx.game) : null
@@ -73,7 +92,15 @@ function lastComputerNews(game: GameState): ComputerNews | null {
 function newsFrom(record: TurnRecord): ComputerNews {
   if (record.type === 'exchange') return { type: 'exchange', count: record.count }
   if (record.type === 'pass') return { type: 'pass' }
-  if (record.type === 'scythe') return { type: 'scythe', word: record.word, penalty: record.penalty }
+  if (record.type === 'scythe') {
+    return {
+      type: 'scythe',
+      word: record.word,
+      penalty: record.penalty,
+      removed: record.removed.length,
+      kept: record.kept.length,
+    }
+  }
   return {
     type: 'play',
     words: record.score.words.map((word) => word.text),
@@ -81,22 +108,36 @@ function newsFrom(record: TurnRecord): ComputerNews {
   }
 }
 
-/** Bank ohne Vokal, ohne Mitlaut, oder ein Buchstabe mindestens dreimal. Der Joker zählt nicht mit. */
+/**
+ * Bank ohne Vokal, ohne Mitlaut, oder ein Buchstabe mindestens dreimal.
+ * Joker und Sense zählen weder als Vokal noch als Mitlaut.
+ */
 function awkwardKind(rack: readonly Tile[]): AwkwardKind | null {
   if (rack.length === 0) return null
   let vowels = 0
   let consonants = 0
   const counts = new Map<string, number>()
   for (const tile of rack) {
-    if (tile === BLANK) continue
+    if (tile === BLANK || tile === SCYTHE) continue
     if (VOWELS.has(tile)) vowels += 1
     else consonants += 1
     counts.set(tile, (counts.get(tile) ?? 0) + 1)
   }
+  if (vowels === 0 && consonants === 0) return null
   if (vowels === 0) return 'vowel'
   if (consonants === 0) return 'consonant'
   for (const count of counts.values()) {
     if (count >= 3) return 'repeat'
   }
   return null
+}
+
+/** Höchster Abzug aus den Zielen. null, wenn es kein Ziel gibt. Rechnet die Punkte nicht neu. */
+export function highestScythePenalty(options: ScytheOptions | null): number | null {
+  if (options === null || options.targets.length === 0) return null
+  let best = options.targets[0]?.penalty ?? 0
+  for (const target of options.targets) {
+    if (target.penalty > best) best = target.penalty
+  }
+  return best
 }

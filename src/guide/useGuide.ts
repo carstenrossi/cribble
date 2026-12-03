@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { tourSteps } from './texts.ts'
+import { tourStepsFor } from './texts.ts'
 
 export const GUIDE_STORAGE_KEY = 'cribble.guide.v1'
 export const TOUR_STORAGE_KEY = 'cribble.tour.v1'
@@ -43,9 +43,11 @@ function readTourSeen(storage: Storage | undefined): boolean {
   return readItem(resolveStorage(storage), TOUR_STORAGE_KEY) === '1'
 }
 
-export function useGuide(storage?: Storage): GuideController {
+export function useGuide(storage?: Storage, options?: { scythes?: boolean }): GuideController {
   const storageRef = useRef(storage)
   storageRef.current = storage
+  const scythesRef = useRef(options?.scythes === true)
+  scythesRef.current = options?.scythes === true
 
   const [enabled, setEnabledState] = useState(() => readEnabled(storage))
   const [tourSeen, setTourSeen] = useState(() => readTourSeen(storage))
@@ -72,7 +74,8 @@ export function useGuide(storage?: Storage): GuideController {
   const nextStep = useCallback(() => {
     const current = tourStepRef.current
     if (current === null) return
-    if (current >= tourSteps.length - 1) {
+    const total = tourStepsFor({ scythes: scythesRef.current }).length
+    if (current >= total - 1) {
       endTour()
       return
     }

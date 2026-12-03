@@ -234,6 +234,24 @@ describe('placeTip', () => {
     expect(placeTip(createPlacement(['Q', 'I']), needsBlank)).toBeNull()
   })
 
+  it('legt keine Sense, auch wenn sie auf der Bank liegt', () => {
+    const placed = placeTip(createPlacement(['!', 'S', 'A', '!', 'H', 'U']), haus)
+    expect(placed).not.toBeNull()
+    expect(toMove(placed!).placements).toEqual(haus.move.placements)
+    const scythes = placed!.slots.filter((slot) => slot.tile === '!')
+    expect(scythes).toHaveLength(2)
+    for (const scythe of scythes) {
+      expect(placed!.pending.some((tile) => tile.slotId === scythe.id)).toBe(false)
+    }
+
+    const illegal = move({
+      score: 0,
+      placements: [{ row: 7, col: 7, letter: '!', blank: false }],
+      words: [word('!', 'across', [cell(7, 7, '!')])],
+    })
+    expect(placeTip(createPlacement(['!']), illegal)).toBeNull()
+  })
+
   it('holt schon gelegte Steine zurück und verändert die bisherige Placement nicht', () => {
     const original = placeTile(createPlacement(['H', 'A', 'U', 'S']), 0, { row: 0, col: 0 })
     const placed = placeTip(original, haus)

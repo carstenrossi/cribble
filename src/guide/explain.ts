@@ -2,8 +2,10 @@
  * Erklärt Ablehnungen, Wertungen und Züge in Sätzen. Rechnet nichts selbst nach.
  */
 
+import { getTile } from '../engine/board.ts'
 import { CENTER } from '../engine/types.ts'
 import type {
+  Board,
   Cell,
   FormedWord,
   GameState,
@@ -11,6 +13,8 @@ import type {
   RejectionReason,
   ScoreBreakdown,
   ScoredCell,
+  ScytheOptions,
+  ScytheTarget,
   TurnRecord,
 } from '../engine/types.ts'
 import {
@@ -27,6 +31,10 @@ import {
   rejectionNoScythe,
   rejectionScytheTarget,
   scytheCopy,
+  scythedLaterNote,
+  scythePlanChosen,
+  scythePlanOverview,
+  scythePlanTitle,
   rejectionGap,
   rejectionInvalidWord,
   rejectionNoTiles,
@@ -166,9 +174,10 @@ export function explainTurn(record: TurnRecord): TurnExplanation {
         ? score.words.map((word) => word.word)
         : record.score.words.map((word) => word.text)
       const copy = playCopy(record.player, names[0] ?? '', names.slice(1), record.score.total)
+      const later = record.scythed === true ? ` ${scythedLaterNote()}` : ''
       return {
         title: copy.title,
-        text: copy.text,
+        text: `${copy.text}${later}`,
         score,
         cells: record.move.placements.map((placement) => ({
           row: placement.row,
@@ -185,14 +194,62 @@ export function explainTurn(record: TurnRecord): TurnExplanation {
       return { title: copy.title, text: copy.text, score: null, cells: [] }
     }
     case 'scythe': {
-      const copy = scytheCopy(record.player, record.word, record.removed.length, record.kept.length, record.penalty)
-      return { title: copy.title, text: copy.text, score: null, cells: [] }
+      const copy = scytheCopy(
+        record.player,
+        record.word,
+        record.removed.map((placement) => placement.letter),
+        record.kept.length,
+        record.penalty,
+      )
+      return {
+        title: copy.title,
+        text: copy.text,
+        score: null,
+        cells: record.removed.map((placement) => ({ row: placement.row, col: placement.col })),
+      }
     }
     default: {
       const exhaustive: never = record
       return exhaustive
     }
   }
+}
+
+export interface ScythePlan {
+  title: string
+  paragraphs: string[]
+  items: string[]
+}
+
+const SCYTHE_PLAN_LIMIT = 5
+
+/** Karte im Sensenmodus. Steine und Abzug kommen aus den Zielen, nicht aus einer eigenen Rechnung. */
+export function explainScythePlan(
+  options: ScytheOptions,
+  chosen: ScytheTarget | null,
+  board: Board,
+): ScythePlan {
+  if (chosen) {
+    return {
+      title: scythePlanTitle,
+      paragraphs: scythePlanChosen({
+        word: chosen.word,
+        removed: lettersOn(board, chosen.removed),
+        kept: lettersOn(board, chosen.kept),
+        penalty: chosen.penalty,
+      }),
+      items: [],
+    }
+  }
+  const ranked = [...options.targets].sort((a, b) => b.penalty - a.penalty)
+  const shown = ranked.slice(0, SCYTHE_PLAN_LIMIT)
+  const overview = scythePlanOverview({
+    targets: shown.map((target) => ({ word: target.word, penalty: target.penalty })),
+    hidden: ranked.length - shown.length,
+    blocked: options.blocked.map((item) => ({ word: item.word, why: item.why })),
+    none: shown.length === 0,
+  })
+  return { title: scythePlanTitle, paragraphs: overview.paragraphs, items: overview.items }
 }
 
 export function explainResult(game: GameState): { title: string; text: string } | null {
@@ -240,6 +297,15 @@ function cellsOfWords(words: readonly FormedWord[]): Cell[] {
 
 function copyCells(cells: readonly Cell[]): Cell[] {
   return cells.map((cell) => ({ row: cell.row, col: cell.col }))
+}
+
+function lettersOn(board: Board, cells: readonly Cell[]): string[] {
+  const letters: string[] = []
+  for (const cell of cells) {
+    const tile = getTile(board, cell.row, cell.col)
+    if (tile) letters.push(tile.letter)
+  }
+  return letters
 }
 
 function onBoard(cell: Cell): boolean {

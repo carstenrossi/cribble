@@ -8,6 +8,8 @@ export function TipCard({
   state,
   view,
   none,
+  scytheNote = null,
+  scytheCompare = null,
   onRequest,
   onMore,
   onPlace,
@@ -17,6 +19,10 @@ export function TipCard({
   state: TipState
   view: TipView | null
   none: { title: string; text: string } | null
+  /** Zeile, wenn eine Sense mit mindestens einem Ziel auf der Bank liegt. */
+  scytheNote?: string | null
+  /** Vergleich auf Stufe 3. */
+  scytheCompare?: string | null
   onRequest(): void
   onMore(): void
   onPlace(): void
@@ -60,6 +66,10 @@ export function TipCard({
       <section className="ex-card guide-tip" aria-live="polite">
         <h3 className="ex-title">{view.title}</h3>
         <p className="ex-text">{view.text}</p>
+        {scytheNote ? <p className="ex-text guide-tip-scythe">{scytheNote}</p> : null}
+        {view.stage === 3 && scytheCompare ? (
+          <p className="ex-text guide-tip-scythe">{scytheCompare}</p>
+        ) : null}
         {view.stage === 3 ? <p className="guide-tip-note">{tipLabels.notBest}</p> : null}
         {view.stage === 3 ? <p className="ex-text">{tipLabels.placeNote}</p> : null}
         <div className="guide-tip-actions">
@@ -86,6 +96,7 @@ export function TipCard({
         {tipLabels.ask}
       </button>
       <p className="ex-text guide-tip-intro">{tipLabels.intro}</p>
+      {scytheNote ? <p className="ex-text guide-tip-scythe">{scytheNote}</p> : null}
     </section>
   )
 }

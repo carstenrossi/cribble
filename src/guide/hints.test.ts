@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyBoard } from '../engine/board.ts'
 import { MIN_BAG_FOR_EXCHANGE } from '../engine/types.ts'
-import type { FormedWord, GameState, RejectionReason, Tile } from '../engine/types.ts'
+import type { FormedWord, GameState, RejectionReason, ScytheTarget, Tile } from '../engine/types.ts'
 import type { MovePreview } from '../ui/useGame.ts'
 import { currentHint } from './hints.ts'
 import type { HintContext } from './hints.ts'
@@ -37,6 +37,9 @@ function ctx(partial: Partial<HintContext> = {}): HintContext {
     lastRejection: null,
     thinking: false,
     placedCount: 0,
+    scytheMode: 'off',
+    scytheOptions: null,
+    scytheChosen: null,
     ...partial,
     game: state,
     rack: partial.rack ?? state.players.human.rack,
@@ -352,7 +355,215 @@ describe('currentHint', () => {
     const endgame = hintForRack(['B', 'C', 'D', 'F', 'G', 'H', 'K'], MIN_BAG_FOR_EXCHANGE - 1)
     expect(endgame.text).toContain('Tauschen geht nicht mehr')
   })
+
+  it('erklärt den Sensenmodus, das Bestätigen und fehlende Ziele', () => {
+    const choosing = currentHint(
+      ctx({
+        scytheMode: 'choosing',
+        scytheOptions: { targets: [cut('HAUS', 12), cut('MAUS', 4, 1)], blocked: [] },
+        game: game({
+          board: occupiedBoard(),
+          history: [{ type: 'pass', player: 'computer' }],
+        }),
+      }),
+    )
+    expect(choosing.title).toBe('Wähle ein Wort')
+    expect(choosing.text).toContain('Wähle ein markiertes Wort des Computers')
+
+    const confirming = currentHint(
+      ctx({
+        scytheMode: 'confirming',
+        scytheOptions: { targets: [cut('HAUS', 12)], blocked: [] },
+        scytheChosen: cut('HAUS', 12),
+        game: game({ board: occupiedBoard() }),
+      }),
+    )
+    expect(confirming.text).toContain('Gleich geht HAUS')
+    expect(confirming.text).toContain('12 Punkte')
+
+    const none = currentHint(
+      ctx({
+        scytheMode: 'choosing',
+        scytheOptions: { targets: [], blocked: [] },
+        game: game({ board: occupiedBoard() }),
+      }),
+    )
+    expect(none.title).toBe('Kein Ziel für die Sense')
+    expect(none.text).toContain('verbaut')
+    expect(none.text).toContain('trotzdem weg')
+    expect(none.text).not.toContain('Du hast eine Sense')
+  })
+
+  it('sagt, dass du eine Sense hast, mit und ohne Ziel', () => {
+    const open = currentHint(
+      ctx({
+        scytheOptions: { targets: [cut('TOR', 8), cut('HAUS', 18, 1)], blocked: [] },
+        game: game({
+          board: occupiedBoard(),
+          history: [
+            {
+              type: 'play',
+              player: 'computer',
+              move: { placements: [{ row: 7, col: 7, letter: 'A', blank: false }] },
+              score: { words: [], bingoBonus: 0, total: 4 },
+            },
+          ],
+        }),
+      }),
+    )
+    expect(open.title).toBe('Du hast eine Sense')
+    expect(open.text).toContain('nur in diesem Zug')
+    expect(open.text).toContain('2 Wörter')
+    expect(open.text).toContain('18 Punkte')
+    expect(open.text).toContain('Lohnt sich, wenn dein bester eigener Zug weniger bringt')
+    expect(open.title).not.toBe('Der Computer hat gelegt')
+
+    const closed = currentHint(
+      ctx({
+        scytheOptions: { targets: [], blocked: [] },
+        game: game({ board: occupiedBoard(), history: [{ type: 'pass', player: 'computer' }] }),
+      }),
+    )
+    expect(closed.title).toBe('Du hast eine Sense')
+    expect(closed.text).toContain('Sie findet gerade kein Ziel')
+    expect(closed.text).toContain('Leg normal weiter')
+  })
+
+  it('erklärt eine Sense des Computers und lässt die eigene Sense unkommentiert', () => {
+    const againstYou = currentHint(
+      ctx({
+        game: game({
+          board: occupiedBoard(),
+          history: [
+            {
+              type: 'scythe',
+              player: 'computer',
+              targetIndex: 0,
+              word: 'HAUS',
+              removed: [
+                { row: 7, col: 7, letter: 'H', blank: false },
+                { row: 7, col: 8, letter: 'A', blank: false },
+              ],
+              kept: [{ row: 7, col: 9 }],
+              penalty: 12,
+            },
+          ],
+        }),
+      }),
+    )
+    expect(againstYou.title).toBe('Der Computer hat gesenst')
+    expect(againstYou.text).toContain('HAUS')
+    expect(againstYou.text).toContain('12 Punkte')
+    expect(againstYou.text).toContain('zurück im Beutel')
+    expect(againstYou.text).toContain('Du bist dran')
+
+    const yours = currentHint(
+      ctx({
+        game: game({
+          board: occupiedBoard(),
+          turn: 'computer',
+          history: [
+            {
+              type: 'scythe',
+              player: 'human',
+              targetIndex: 0,
+              word: 'HAUS',
+              removed: [{ row: 7, col: 7, letter: 'H', blank: false }],
+              kept: [],
+              penalty: 4,
+            },
+          ],
+        }),
+      }),
+    )
+    expect(yours.title).toBe('Der Computer ist am Zug')
+    expect(yours.text).not.toContain('Sense')
+  })
+
+  it('stellt Laden, Ende, Denken und Ablehnung über die Sense', () => {
+    const options = { targets: [cut('HAUS', 20)], blocked: [] }
+    const base = {
+      scytheMode: 'choosing' as const,
+      scytheOptions: options,
+      game: game({ board: occupiedBoard() }),
+    }
+    expect(currentHint(ctx({ ...base, status: 'loading' })).title).toBe('Die Wortliste lädt')
+    expect(
+      currentHint(
+        ctx({
+          ...base,
+          game: game({ board: occupiedBoard(), result: stalled() }),
+        }),
+      ).title,
+    ).toBe('Unentschieden')
+    expect(currentHint(ctx({ ...base, thinking: true })).title).toBe('Der Computer überlegt')
+    expect(currentHint(ctx({ ...base, lastRejection: { code: 'NOT_CONNECTED' } })).title).toBe(
+      'Der Zug gilt nicht',
+    )
+
+    const placed = currentHint(
+      ctx({
+        scytheOptions: options,
+        placedCount: 2,
+        preview: valid('AN', 4),
+        game: game({ board: occupiedBoard() }),
+      }),
+    )
+    expect(placed.title).toBe('Das passt')
+  })
+
+  it('lässt den ersten Zug vor dem Hinweis auf die Sense', () => {
+    const hint = currentHint(
+      ctx({
+        scytheOptions: { targets: [cut('HAUS', 10)], blocked: [] },
+        rack: ['!', 'A', 'E', 'I', 'N', 'S', 'T'],
+      }),
+    )
+    expect(hint.title).toBe('Dein erster Zug')
+  })
+
+  it('zählt eine Sense auf der Bank nicht als Vokal oder Mitlaut', () => {
+    const onlyScythe = hintForRack(['!', '!', '?'], MIN_BAG_FOR_EXCHANGE)
+    expect(onlyScythe.title).not.toBe('Tauschen kann sich lohnen')
+    expect(onlyScythe.text).not.toContain('kein Vokal')
+
+    const repeatedScythe = hintForRack(['!', '!', '!', 'A', 'N'], MIN_BAG_FOR_EXCHANGE)
+    expect(repeatedScythe.text).not.toContain('dreimal')
+
+    const noVowel = hintForRack(['!', 'B', 'C', 'D', 'F', 'G', 'H'], MIN_BAG_FOR_EXCHANGE)
+    expect(noVowel.text).toContain('kein Vokal')
+
+    const noConsonant = hintForRack(['!', 'A', 'E', 'I', 'O', 'U', 'Ä'], MIN_BAG_FOR_EXCHANGE)
+    expect(noConsonant.text).toContain('kein Mitlaut')
+
+    const withTarget = currentHint(
+      ctx({
+        rack: ['!', 'B', 'C', 'D', 'F', 'G', 'H'],
+        scytheOptions: { targets: [cut('HAUS', 9)], blocked: [] },
+        game: game({
+          board: occupiedBoard(),
+          bag: Array.from({ length: MIN_BAG_FOR_EXCHANGE }, () => 'E'),
+          players: {
+            human: { rack: ['!', 'B', 'C', 'D', 'F', 'G', 'H'], score: 0 },
+            computer: { rack: ['A'], score: 0 },
+          },
+        }),
+      }),
+    )
+    expect(withTarget.title).toBe('Du hast eine Sense')
+  })
 })
+
+function cut(word: string, penalty: number, targetIndex = 0): ScytheTarget {
+  return {
+    targetIndex,
+    word,
+    cells: [{ row: 7, col: 7 }],
+    removed: [{ row: 7, col: 7 }],
+    kept: [],
+    penalty,
+  }
+}
 
 function stalled(): NonNullable<GameState['result']> {
   return { reason: 'STALLED', adjustments: { human: -1, computer: -1 }, winner: 'draw' }

@@ -105,6 +105,7 @@ export function Rack({
             type="button"
             className={className}
             data-slot-id={slot.id}
+            data-tour={isScythe ? 'scythe' : undefined}
             disabled={slotDisabled}
             draggable={!slotDisabled && !isScythe}
             aria-pressed={isScythe ? scytheActive : selected}

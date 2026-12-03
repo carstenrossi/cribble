@@ -177,3 +177,17 @@
   font-weight: 700;
   color: #3d342b;
 }
+
+.ex-card .ex-text + .ex-text,
+.ex-list {
+  margin-top: 0.35rem;
+}
+
+.ex-list {
+  margin-bottom: 0;
+  padding-left: 1.15rem;
+}
+
+.ex-list li {
+  margin: 0.2rem 0;
+}

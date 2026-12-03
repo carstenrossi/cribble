@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { tourSteps } from './texts.ts'
+import { tourSteps, tourStepsFor } from './texts.ts'
 import { GUIDE_STORAGE_KEY, TOUR_STORAGE_KEY, useGuide } from './useGuide.ts'
 
 afterEach(() => {
@@ -100,6 +100,37 @@ describe('useGuide', () => {
     act(() => result.current.startTour())
     expect(result.current.tourStep).toBe(0)
     expect(result.current.tourSeen).toBe(true)
+  })
+
+  it('zählt die Schritte ohne Sensen und beendet beim letzten', () => {
+    const storage = memoryStorage()
+    const { result } = renderHook(() => useGuide(storage))
+    const total = tourStepsFor({ scythes: false }).length
+    expect(total).toBe(tourSteps.length)
+    act(() => result.current.startTour())
+    for (let index = 0; index < total; index += 1) {
+      expect(result.current.tourStep).toBe(index)
+      act(() => result.current.nextStep())
+    }
+    expect(result.current.tourStep).toBeNull()
+    expect(result.current.tourSeen).toBe(true)
+  })
+
+  it('zählt mit Sensen einen Schritt mehr und beendet erst danach', () => {
+    const storage = memoryStorage()
+    const { result } = renderHook(() => useGuide(storage, { scythes: true }))
+    const total = tourStepsFor({ scythes: true }).length
+    expect(total).toBe(tourSteps.length + 1)
+    act(() => result.current.startTour())
+    for (let index = 0; index < total - 1; index += 1) {
+      act(() => result.current.nextStep())
+    }
+    expect(result.current.tourStep).toBe(total - 1)
+    expect(result.current.tourSeen).toBe(false)
+    act(() => result.current.nextStep())
+    expect(result.current.tourStep).toBeNull()
+    expect(result.current.tourSeen).toBe(true)
+    expect(storage.getItem(TOUR_STORAGE_KEY)).toBe('1')
   })
 
   it('schließt eine laufende Tour beim Ausschalten, ohne sie als gesehen zu merken', () => {

@@ -11,6 +11,8 @@ import type {
   Placement,
   RejectionReason,
   ScoreBreakdown,
+  ScytheOptions,
+  ScytheTarget,
   WordCell,
 } from '../engine/types.ts'
 import { validateMove } from '../engine/validate.ts'
@@ -19,6 +21,7 @@ import {
   explainRejection,
   explainResult,
   explainScore,
+  explainScythePlan,
   explainTurn,
 } from './explain.ts'
 import type { ScoreExplanation } from './explain.ts'
@@ -150,6 +153,18 @@ describe('explainRejection', () => {
     { name: 'TILES_NOT_IN_RACK', reason: { code: 'TILES_NOT_IN_RACK' }, cells: [], contains: [] },
     { name: 'BAG_TOO_SMALL', reason: { code: 'BAG_TOO_SMALL' }, cells: [], contains: [] },
     { name: 'GAME_OVER', reason: { code: 'GAME_OVER' }, cells: [], contains: [] },
+    {
+      name: 'NO_SCYTHE',
+      reason: { code: 'NO_SCYTHE' },
+      cells: [],
+      contains: ['auf deiner Bank'],
+    },
+    {
+      name: 'SCYTHE_TARGET_INVALID',
+      reason: { code: 'SCYTHE_TARGET_INVALID' },
+      cells: [],
+      contains: ['nicht sensen'],
+    },
   ]
 
   it('deckt jeden Ablehnungscode ab', () => {
@@ -165,6 +180,8 @@ describe('explainRejection', () => {
       'TILES_NOT_IN_RACK',
       'BAG_TOO_SMALL',
       'GAME_OVER',
+      'NO_SCYTHE',
+      'SCYTHE_TARGET_INVALID',
     ])
   })
 
@@ -484,6 +501,136 @@ describe('explainTurn', () => {
 
     expect(explainTurn({ type: 'pass', player: 'computer' }).title).toBe('Der Computer hat gepasst')
   })
+
+  it('erklärt eine Sense beider Spieler, mit und ohne liegen gebliebene Steine', () => {
+    const human = explainTurn({
+      type: 'scythe',
+      player: 'human',
+      targetIndex: 1,
+      word: 'HAUS',
+      removed: [place(7, 8, 'H'), place(7, 9, 'U'), place(7, 10, 'S')],
+      kept: [],
+      penalty: 12,
+    })
+    expect(human.title).toBe('Du hast HAUS gesenst')
+    expect(human.text).toBe(
+      'H, U und S sind vom Brett gegangen und zurück in den Beutel. Dem Computer werden 12 Punkte für diesen Zug wieder abgezogen.',
+    )
+    expect(human.score).toBeNull()
+    expect(human.cells).toEqual([
+      { row: 7, col: 8 },
+      { row: 7, col: 9 },
+      { row: 7, col: 10 },
+    ])
+
+    const one = explainTurn({
+      type: 'scythe',
+      player: 'human',
+      targetIndex: 1,
+      word: 'AN',
+      removed: [place(4, 4, 'A')],
+      kept: [{ row: 4, col: 5 }],
+      penalty: 1,
+    })
+    expect(one.text).toBe(
+      'A ist vom Brett gegangen und zurück in den Beutel. 1 Stein bleibt liegen, weil er auch in einem anderen Wort steckt. Dem Computer wird 1 Punkt für diesen Zug wieder abgezogen.',
+    )
+
+    const computer = explainTurn({
+      type: 'scythe',
+      player: 'computer',
+      targetIndex: 0,
+      word: 'HAUS',
+      removed: [place(7, 7, 'H'), place(7, 8, 'U'), place(7, 9, 'S')],
+      kept: [
+        { row: 8, col: 7 },
+        { row: 8, col: 8 },
+      ],
+      penalty: 12,
+    })
+    expect(computer.title).toBe('Der Computer hat HAUS gesenst')
+    expect(computer.text).toBe(
+      'H, U und S sind vom Brett gegangen und zurück in den Beutel. 2 Steine bleiben liegen, weil sie auch in anderen Wörtern stecken. Dir werden 12 Punkte für diesen Zug wieder abgezogen.',
+    )
+    expect(computer.cells).toEqual([
+      { row: 7, col: 7 },
+      { row: 7, col: 8 },
+      { row: 7, col: 9 },
+    ])
+  })
+
+  it('sagt bei einem gesensten Legezug, dass die Punkte zurück sind', () => {
+    const turn = explainTurn({
+      type: 'play',
+      player: 'computer',
+      scythed: true,
+      move: { placements: [place(7, 7, 'H'), place(7, 8, 'I')] },
+      score: hi,
+    })
+    expect(turn.title).toBe('Der Computer hat HI gelegt')
+    expect(turn.text).toBe(
+      'Dafür gibt es 6 Punkte. Dieser Zug wurde später gesenst. Die Punkte sind wieder abgezogen.',
+    )
+    expect(turn.score?.total).toBe(hi.total)
+  })
+
+  it('zeigt im Sensenmodus das gewählte Ziel, die teuersten Wörter und die Sperrgründe', () => {
+    const board = boardWith([
+      [7, 7, 'H'],
+      [7, 8, 'A'],
+      [7, 9, 'U'],
+      [6, 8, 'M'],
+    ])
+    const haus: ScytheTarget = {
+      targetIndex: 1,
+      word: 'HAUS',
+      cells: [
+        { row: 7, col: 7 },
+        { row: 7, col: 8 },
+        { row: 7, col: 9 },
+      ],
+      removed: [
+        { row: 7, col: 7 },
+        { row: 7, col: 9 },
+      ],
+      kept: [{ row: 7, col: 8 }],
+      penalty: 12,
+    }
+    const maus: ScytheTarget = {
+      targetIndex: 2,
+      word: 'MAUS',
+      cells: [{ row: 6, col: 8 }],
+      removed: [{ row: 6, col: 8 }],
+      kept: [],
+      penalty: 20,
+    }
+    const options: ScytheOptions = {
+      targets: [haus, maus],
+      blocked: [
+        { targetIndex: 3, word: 'ALT', cells: [], why: 'ALREADY_CUT' },
+        { targetIndex: 4, word: 'REST', cells: [], why: 'NOTHING_TO_REMOVE' },
+        { targetIndex: 5, word: 'BRUCH', cells: [], why: 'BREAKS_BOARD' },
+      ],
+    }
+    const chosen = explainScythePlan(options, haus, board)
+    expect(chosen.title).toBe('So schneidet die Sense')
+    expect(chosen.paragraphs.join(' ')).toContain('H und U gehen vom Brett')
+    expect(chosen.paragraphs.join(' ')).toContain('A bleibt liegen')
+    expect(chosen.paragraphs.join(' ')).toContain('12 Punkte')
+    expect(chosen.items).toEqual([])
+
+    const list = explainScythePlan(options, null, board)
+    expect(list.items[0]).toContain('MAUS')
+    expect(list.items[0]).toContain('20 Punkte')
+    expect(list.items[1]).toContain('HAUS')
+    expect(list.items.join(' ')).toContain('Schon einmal gesenst')
+    expect(list.items.join(' ')).toContain('nichts zu holen')
+    expect(list.items.join(' ')).toContain('Buchstabenreste')
+
+    const empty = explainScythePlan({ targets: [], blocked: options.blocked }, null, board)
+    expect(empty.paragraphs.join(' ')).toContain('kein Wort sensen')
+    expect(empty.paragraphs.join(' ')).toContain('trotzdem weg')
+  })
 })
 
 describe('explainResult', () => {
@@ -543,5 +690,19 @@ describe('explainResult', () => {
 
   it('sagt nichts, solange gespielt wird', () => {
     expect(explainResult(game(null, 0, 0))).toBeNull()
+  })
+
+  it('zeigt einen negativen Endstand mit Vorzeichen', () => {
+    const explained = explainResult(
+      game(
+        { reason: 'OUT', adjustments: { human: -4, computer: 4 }, winner: 'computer' },
+        -2,
+        18,
+      ),
+    )
+    expect(explained?.text).toContain('Du -2')
+    expect(explained?.text).toContain('Computer 18')
+    expect(explained?.text).toContain('dir -4')
+    expect(explained?.text).toContain('dem Computer 4')
   })
 })

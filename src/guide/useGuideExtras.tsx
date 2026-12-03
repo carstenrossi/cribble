@@ -1,17 +1,25 @@
 import type { ReactNode } from 'react'
+import type { ScytheTarget } from '../engine/types.ts'
 import type { BoardHighlight } from '../ui/Board.tsx'
 import type { GameController } from '../ui/useGame.ts'
-import { explainRejection, explainScore, explainTurn } from './explain.ts'
-import { RejectionCard, ScoreExplanation, TurnCard } from './ScoreExplanation.tsx'
+import { explainRejection, explainScore, explainScythePlan, explainTurn } from './explain.ts'
+import { highestScythePenalty } from './hints.ts'
+import { RejectionCard, ScoreExplanation, ScythePlanCard, TurnCard } from './ScoreExplanation.tsx'
 import { TipCard } from './TipCard.tsx'
 import { noMoveTip, placeTip, tipView } from './tip.ts'
-import { explainLabels } from './texts.ts'
+import { explainLabels, tipCopy } from './texts.ts'
 import { useTip } from './useTip.ts'
 import './explain.css'
+
+export interface GuideScytheView {
+  active: boolean
+  chosen: ScytheTarget | null
+}
 
 export function useGuideExtras(
   model: GameController,
   guideEnabled: boolean,
+  scythe: GuideScytheView,
 ): { explanation: ReactNode; tip: ReactNode; highlights: BoardHighlight[] } {
   const canAsk =
     model.status === 'ready' &&
@@ -46,14 +54,22 @@ export function useGuideExtras(
     if (next) model.setPlacement(next)
   }
 
+  const penalty = highestScythePenalty(model.scytheOptions)
+  const compare =
+    penalty !== null && tip.state.status === 'ready' && tip.state.stage === 3
+      ? tipCopy.scytheCompare(tip.state.move.score, penalty)
+      : null
+
   return {
-    explanation: <GuideExplanation model={model} />,
+    explanation: <GuideExplanation model={model} scythe={scythe} />,
     tip: (
       <TipCard
         canAsk={canAsk}
         state={tip.state}
         view={view}
         none={tip.state.status === 'none' ? noMoveTip(model.game.bag.length) : null}
+        scytheNote={penalty !== null ? tipCopy.scytheOption(penalty) : null}
+        scytheCompare={compare}
         onRequest={tip.request}
         onMore={tip.more}
         onPlace={lay}
@@ -64,7 +80,7 @@ export function useGuideExtras(
   }
 }
 
-function GuideExplanation({ model }: { model: GameController }) {
+function GuideExplanation({ model, scythe }: { model: GameController; scythe: GuideScytheView }) {
   const { game, lastRejection, preview, placement, status, thinking } = model
   if (lastRejection) {
     return <RejectionCard explanation={explainRejection(lastRejection)} />
@@ -77,6 +93,12 @@ function GuideExplanation({ model }: { model: GameController }) {
         <h3 className="ex-title">{explainLabels.scoreTitle}</h3>
         <ScoreExplanation explanation={explainScore(preview.score)} compact />
       </section>
+    )
+  }
+
+  if (scythe.active && model.scytheOptions) {
+    return (
+      <ScythePlanCard plan={explainScythePlan(model.scytheOptions, scythe.chosen, game.board)} />
     )
   }
 

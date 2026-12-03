@@ -3,7 +3,16 @@
  * Ton: Du, kurz, ohne Fachwort, das nicht erklärt ist.
  */
 import { MAX_SCORELESS_TURNS, MIN_BAG_FOR_EXCHANGE } from '../engine/types.ts'
-import type { Direction, GameResult, PlayerId, Premium, RejectionReason } from '../engine/types.ts'
+import type {
+  Direction,
+  GameResult,
+  PlayerId,
+  Premium,
+  RejectionReason,
+  ScytheBlock,
+  ScytheOptions,
+  ScytheTarget,
+} from '../engine/types.ts'
 
 export interface TourStep {
   title: string
@@ -65,6 +74,20 @@ export const tourSteps: readonly TourStep[] = [
   },
 ]
 
+const scytheTourStep: TourStep = {
+  title: 'Die Sense',
+  target: 'rack',
+  text: 'Die Sense ist ein Sonderstein, kein Buchstabe. Sie gilt nur in dem Zug, in dem sie auf deiner Bank liegt, danach ist sie weg. Statt zu legen kannst du damit ein Wort des Computers vom Brett nehmen und ihm die Punkte dieses Zugs wieder abziehen. Der Computer bekommt Sensen genauso und kann das auch mit deinen Wörtern tun.',
+}
+
+/** Schritte der Tour. Mit Sensen kommt „Die Sense“ vor dem letzten Schritt dazu. */
+export function tourStepsFor(options: { scythes: boolean }): readonly TourStep[] {
+  if (!options.scythes) return tourSteps
+  const last = tourSteps[tourSteps.length - 1]
+  if (!last) return tourSteps
+  return [...tourSteps.slice(0, -1), scytheTourStep, last]
+}
+
 export const guideLabels = {
   toggle: 'Guide',
   panelTitle: 'Guide',
@@ -94,6 +117,14 @@ export const rulesTexts = {
     'Legst du in einem Zug alle sieben Steine, bekommst du 50 Punkte extra.',
     'Tauschen gibt dir neue Steine und verbraucht den Zug. Das geht nur, solange noch mindestens sieben Steine im Beutel sind. Passen gibt den Zug ab, ohne Punkte.',
     'Das Spiel endet, wenn der Beutel leer ist und jemand alle eigenen Steine legt: derjenige bekommt die Punkte der übrigen Steine des anderen dazu. Es endet auch, wenn viermal hintereinander niemand Punkte macht, also jeder zweimal passt oder tauscht. Dann verliert jeder die Punkte seiner übrigen Steine.',
+  ],
+  scytheHeading: 'Die Sense',
+  scythePoints: [
+    'Im Beutel liegen zwei Sensen. Sie zählen keine Punkte. Du kannst sie nicht legen und nicht tauschen.',
+    'Liegt zu Beginn deines Zugs eine Sense auf der Bank, gilt sie nur in diesem Zug. Am Ende ist sie weg, egal was du tust. Dafür ziehst du einen Stein nach.',
+    'Statt zu legen kannst du einen früheren Zug des Computers sensen. Die Steine, die er dabei gelegt hat, gehen zurück in den Beutel. Steine, die auch in einem anderen Wort stecken, bleiben liegen. Dem Computer werden alle Punkte dieses Zugs abgezogen.',
+    'Das geht nur, wenn das Brett danach noch zusammenhängt und keine Buchstabenreste übrig bleiben, die kein Wort sind. Deshalb sind frühe, schon verbaute Wörter oft geschützt. Jeder Zug lässt sich nur einmal sensen.',
+    'Der Computer bekommt Sensen genauso und kann auch deine Wörter sensen. Auf der Stufe Leicht tut er das nie.',
   ],
   lettersHeading: 'Buchstaben, Wert und Anzahl',
   lettersLead: 'So viele Steine jeder Sorte stecken am Anfang im Beutel. Der Wert steht daneben.',
@@ -148,7 +179,7 @@ export type ComputerNews =
   | { type: 'play'; words: readonly string[]; points: number }
   | { type: 'exchange'; count: number }
   | { type: 'pass' }
-  | { type: 'scythe'; word: string; penalty: number }
+  | { type: 'scythe'; word: string; penalty: number; removed: number; kept: number }
 
 /** „A“, „A und B“ oder „A, B und C“. Leere Einträge entfallen. */
 export function joinList(items: readonly string[]): string {
@@ -318,9 +349,16 @@ export const hintTexts = {
       }
     }
     if (news.type === 'scythe') {
+      const stones =
+        news.removed === 1
+          ? '1 Stein von dir ist zurück im Beutel.'
+          : news.removed === 0
+            ? 'Deine Steine stecken in anderen Wörtern und bleiben liegen.'
+            : `${news.removed} Steine von dir sind zurück im Beutel.`
+      const stay = news.kept > 0 ? ' Was in einem anderen Wort steckt, bleibt liegen.' : ''
       return {
         title: 'Der Computer hat gesenst',
-        text: `Der Computer hat dein Wort ${news.word} mit der Sense vom Brett genommen. Dir wurden ${formatPoints(news.penalty)} abgezogen. Du bist dran.`,
+        text: `Der Computer hat dein Wort ${news.word} mit der Sense vom Brett genommen. Dir wurden ${formatPoints(news.penalty)} abgezogen. ${stones}${stay} Du bist dran: lege an, was noch auf dem Brett liegt.`,
       }
     }
     const list = joinList(news.words)
@@ -353,6 +391,50 @@ export const hintTexts = {
     return {
       title: 'Der Beutel ist leer',
       text: 'Es kommen keine neuen Steine mehr. Wer zuerst alle eigenen Steine legt, beendet das Spiel und bekommt die Punkte der Reststeine des anderen dazu.',
+    }
+  },
+  scytheMode(
+    mode: 'choosing' | 'confirming',
+    options: ScytheOptions | null,
+    chosen: ScytheTarget | null,
+  ): HintCopy {
+    if (mode === 'confirming' && chosen) {
+      const cut =
+        chosen.kept.length === 0
+          ? `Gleich geht ${chosen.word} ganz vom Brett.`
+          : `Gleich geht ${chosen.word} vom Brett, außer den Steinen, die in einem anderen Wort stecken.`
+      return {
+        title: 'Gleich schneidet die Sense',
+        text: `${cut} ${penaltySentence('computer', chosen.penalty, false)} Das ist dein Zug.`,
+      }
+    }
+    if (options !== null && options.targets.length > 0) {
+      return {
+        title: 'Wähle ein Wort',
+        text: 'Wähle ein markiertes Wort des Computers. Die Sense nimmt es vom Brett, soweit die Steine nicht in einem anderen Wort stecken, und zieht dem Computer die Punkte dieses Zugs ab.',
+      }
+    }
+    return {
+      title: 'Kein Ziel für die Sense',
+      text: 'Frühe Wörter sind oft schon verbaut: sie hängen mit anderen zusammen, und die Sense darf das Brett nicht zerreißen. Die Sense ist am Ende dieses Zugs trotzdem weg.',
+    }
+  },
+  holdingScythe(options: ScytheOptions): HintCopy {
+    if (options.targets.length === 0) {
+      return {
+        title: 'Du hast eine Sense',
+        text: 'Sie gilt nur in diesem Zug. Sie findet gerade kein Ziel, weil die Wörter des Computers schon verbaut sind. Leg normal weiter. Am Ende des Zugs ist sie trotzdem weg.',
+      }
+    }
+    const count = options.targets.length
+    const words = count === 1 ? '1 Wort' : `${count} Wörter`
+    let penalty = options.targets[0]?.penalty ?? 0
+    for (const target of options.targets) {
+      if (target.penalty > penalty) penalty = target.penalty
+    }
+    return {
+      title: 'Du hast eine Sense',
+      text: `Sie gilt nur in diesem Zug, danach ist sie weg. Du könntest ${words} des Computers sensen. Das teuerste würde den Computer ${formatPoints(penalty)} kosten. Lohnt sich, wenn dein bester eigener Zug weniger bringt.`,
     }
   },
   general(): HintCopy {
@@ -558,28 +640,86 @@ export function rejectionGameOver(): GuideCopy {
 export function rejectionNoScythe(): GuideCopy {
   return {
     title: 'Keine Sense',
-    text: 'Sensen geht nur, wenn eine Sense auf deiner Bank liegt.',
-    tip: 'Lege ein Wort, tausche oder passe.',
+    text: 'Sensen geht nur, wenn eine Sense auf deiner Bank liegt. Gerade hast du keine.',
+    tip: 'Lege ein Wort, tausche Steine oder passe.',
   }
 }
 
 export function rejectionScytheTarget(): GuideCopy {
   return {
     title: 'Hier schneidet die Sense nicht',
-    text: 'Dieses Wort lässt sich nicht sensen.',
-    tip: 'Wähle eines der markierten Wörter.',
+    text: 'Dieses Wort lässt sich nicht sensen. Es ist schon gesenst, jeder Stein steckt in einem anderen Wort, oder das Brett hinge danach nicht mehr zusammen.',
+    tip: 'Wähle eines der markierten Wörter. Sonst brich ab und lege normal.',
+  }
+}
+
+export function scytheBlockCopy(why: ScytheBlock): string {
+  switch (why) {
+    case 'ALREADY_CUT':
+      return 'Schon einmal gesenst. Denselben Zug kannst du nicht noch einmal sensen.'
+    case 'NOTHING_TO_REMOVE':
+      return 'Jeder Stein steckt auch in einem anderen Wort. Die Sense hätte nichts zu holen.'
+    case 'BREAKS_BOARD':
+      return 'Danach hinge das Brett nicht mehr zusammen, oder es blieben Buchstabenreste, die kein Wort sind.'
+    default: {
+      const exhaustive: never = why
+      return exhaustive
+    }
+  }
+}
+
+export const scythePlanTitle = 'So schneidet die Sense'
+
+export function scythePlanChosen(input: {
+  word: string
+  removed: readonly string[]
+  kept: readonly string[]
+  penalty: number
+}): string[] {
+  const lines = [`Du schneidest ${input.word}. ${goneLine(input.removed, 'gehen')}`]
+  const stay = stayLine(input.kept)
+  if (stay) lines.push(stay)
+  lines.push(penaltySentence('computer', input.penalty, false))
+  lines.push('Das ist dein Zug. Danach ist die Sense weg.')
+  return lines
+}
+
+export function scythePlanOverview(input: {
+  targets: readonly { word: string; penalty: number }[]
+  hidden: number
+  blocked: readonly { word: string; why: ScytheBlock }[]
+  none: boolean
+}): { paragraphs: string[]; items: string[] } {
+  const blocked = input.blocked.map((item) => `${item.word}: ${scytheBlockCopy(item.why)}`)
+  if (input.none) {
+    return {
+      paragraphs: [
+        'Gerade lässt sich kein Wort sensen. Frühe Wörter sind oft schon verbaut: sie hängen mit anderen zusammen, und die Sense darf das Brett nicht zerreißen. Die Sense ist am Ende dieses Zugs trotzdem weg.',
+      ],
+      items: blocked,
+    }
+  }
+  const lead =
+    input.hidden > 0
+      ? 'Es gibt mehr Wörter. Ich zeige die teuersten.'
+      : 'Ich zeige die Wörter, die du sensen kannst. Oben steht, was den Computer am meisten kostet.'
+  return {
+    paragraphs: [lead],
+    items: [
+      ...input.targets.map((target) => `${target.word}: ${formatPoints(target.penalty)} Abzug`),
+      ...blocked,
+    ],
   }
 }
 
 export function scytheCopy(
   player: PlayerId,
   word: string,
-  removed: number,
+  removedLetters: readonly string[],
   kept: number,
   penalty: number,
 ): { title: string; text: string } {
   const mine = player === 'human'
-  const stones = removed === 1 ? '1 Stein ist' : `${removed} Steine sind`
   const stay =
     kept === 0
       ? ''
@@ -588,8 +728,12 @@ export function scytheCopy(
         : ` ${kept} Steine bleiben liegen, weil sie auch in anderen Wörtern stecken.`
   return {
     title: mine ? `Du hast ${word} gesenst` : `Der Computer hat ${word} gesenst`,
-    text: `${stones} zurück in den Beutel gegangen.${stay} ${mine ? 'Dem Computer' : 'Dir'} werden die ${formatPoints(penalty)} für diesen Zug wieder abgezogen.`,
+    text: `${goneLine(removedLetters, 'sind')}${stay} ${penaltySentence(mine ? 'computer' : 'human', penalty, true)}`,
   }
+}
+
+export function scythedLaterNote(): string {
+  return 'Dieser Zug wurde später gesenst. Die Punkte sind wieder abgezogen.'
 }
 
 export function playCopy(
@@ -641,6 +785,40 @@ export function resultCopy(input: {
       ? `Nach ${MAX_SCORELESS_TURNS} Zügen ohne Punkte hintereinander endet das Spiel. Jedem werden die eigenen restlichen Steine abgezogen (dir ${input.humanAdj}, dem Computer ${input.computerAdj}). ${ending}`
       : `${outNarrative(input.humanAdj, input.computerAdj)} ${ending}`
   return { title: resultTitle(input.winner), text }
+}
+
+function penaltySentence(
+  actor: 'computer' | 'human',
+  penalty: number,
+  again: boolean,
+): string {
+  const points = formatPoints(penalty)
+  const tail = again ? ` für diesen Zug wieder abgezogen.` : ' abgezogen.'
+  if (actor === 'computer') {
+    return penalty === 1 ? `Dem Computer wird ${points}${tail}` : `Dem Computer werden ${points}${tail}`
+  }
+  return penalty === 1 ? `Dir wird ${points}${tail}` : `Dir werden ${points}${tail}`
+}
+
+/** `tense` ist „sind“ für einen vergangenen Zug und „gehen“ für die Vorschau. */
+function goneLine(letters: readonly string[], tense: 'sind' | 'gehen'): string {
+  if (letters.length === 0) {
+    return tense === 'sind' ? 'Kein Stein ist vom Brett gegangen.' : 'Kein Stein geht vom Brett.'
+  }
+  if (letters.length === 1) {
+    const verb = tense === 'sind' ? 'ist vom Brett gegangen' : 'geht vom Brett'
+    return `${letters[0]} ${verb} und zurück in den Beutel.`
+  }
+  const verb = tense === 'sind' ? 'sind vom Brett gegangen' : 'gehen vom Brett'
+  return `${joinList(letters)} ${verb} und zurück in den Beutel.`
+}
+
+function stayLine(letters: readonly string[]): string | null {
+  if (letters.length === 0) return null
+  if (letters.length === 1) {
+    return `${letters[0]} bleibt liegen, weil der Stein auch in einem anderen Wort steckt.`
+  }
+  return `${joinList(letters)} bleiben liegen, weil diese Steine auch in anderen Wörtern stecken.`
 }
 
 function resultTitle(winner: PlayerId | 'draw'): string {
@@ -755,6 +933,12 @@ export const tipCopy = {
       text += ` Die Joker stehen für ${joinList(input.blanks)}.`
     }
     return text
+  },
+  scytheOption(penalty: number): string {
+    return `Auch die Sense ist eine Möglichkeit. Der höchste Abzug wäre ${formatPoints(penalty)}.`
+  },
+  scytheCompare(points: number, penalty: number): string {
+    return `Dieser Zug bringt dir ${formatPoints(points)}, die Sense kostet den Computer bis zu ${formatPoints(penalty)}.`
   },
   noMove(canExchange: boolean): { title: string; text: string } {
     return {

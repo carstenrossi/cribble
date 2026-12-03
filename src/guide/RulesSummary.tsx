@@ -3,6 +3,7 @@ import { LETTER_VALUES, TILE_DISTRIBUTION } from '../engine/board.ts'
 import { ALPHABET, BLANK } from '../engine/types.ts'
 import type { Dictionary } from '../engine/types.ts'
 import { Dialog } from '../ui/Dialog.tsx'
+import { ScytheIcon } from '../ui/ScytheTile.tsx'
 import { rulesTexts } from './texts.ts'
 import './guide.css'
 
@@ -10,9 +11,11 @@ const PREMIUM_ORDER = ['dl', 'tl', 'dw', 'tw'] as const
 
 export function RulesSummary({
   dict,
+  scythes,
   onClose,
 }: {
   dict: Dictionary | null
+  scythes: boolean
   onClose(): void
 }) {
   const twos = useMemo(() => (dict ? twoLetterWords(dict) : null), [dict])
@@ -36,6 +39,19 @@ export function RulesSummary({
           <li key={point}>{point}</li>
         ))}
       </ol>
+      {scythes ? (
+        <>
+          <h3 className="rules-heading rules-scythe-heading">
+            <ScytheIcon className="rules-scythe-icon" />
+            {rulesTexts.scytheHeading}
+          </h3>
+          <ul className="rules-scythe">
+            {rulesTexts.scythePoints.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <h3 className="rules-heading">{rulesTexts.lettersHeading}</h3>
       <p className="dialog-text">{rulesTexts.lettersLead}</p>
       <table className="rules-table">
