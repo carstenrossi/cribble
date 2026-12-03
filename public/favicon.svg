@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <title>Cribble</title>
-  <rect width="512" height="512" rx="108" fill="#063d28"/>
-  <rect x="108" y="96" width="296" height="320" rx="28" fill="#f4e6c8"/><path d="M311 196 A82 88 0 1 0 311 304" stroke="#1d1712" stroke-width="38" fill="none"/><path d="M376 388 V326 L342 368 H390" stroke="#1d1712" stroke-width="13" fill="none" stroke-linejoin="miter"/>
+  <rect width="512" height="512" rx="108" fill="#0e1116"/>
+  <rect x="108" y="108" width="296" height="312" rx="40" fill="#b7af9f"/><rect x="108" y="92" width="296" height="312" rx="40" fill="#f3eee4" stroke="#ffb547" stroke-width="10"/><path d="M318 146 L226 356" fill="none" stroke="#121418" stroke-width="17" stroke-linecap="round"/><path d="M262 300 L290 312" fill="none" stroke="#121418" stroke-width="15" stroke-linecap="round"/><path d="M326 140 C262 112 176 142 150 250 C192 190 248 172 312 176 Z" fill="#121418" stroke="#121418" stroke-width="6" stroke-linejoin="round"/>
 </svg>
