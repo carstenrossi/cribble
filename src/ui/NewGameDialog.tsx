@@ -22,16 +22,19 @@ const OPTIONS: { id: Difficulty; label: string; text: string }[] = [
 
 export function NewGameDialog({
   initialDifficulty,
+  initialScythes,
   warn,
   onStart,
   onClose,
 }: {
   initialDifficulty: Difficulty
+  initialScythes: boolean
   warn: boolean
-  onStart(difficulty: Difficulty): void
+  onStart(difficulty: Difficulty, options: { scythes: boolean }): void
   onClose(): void
 }) {
   const [choice, setChoice] = useState<Difficulty>(initialDifficulty)
+  const [scythes, setScythes] = useState(initialScythes)
 
   return (
     <Dialog titleId="new-game-title" title="Neues Spiel" onClose={onClose}>
@@ -51,9 +54,25 @@ export function NewGameDialog({
           </label>
         ))}
       </fieldset>
+      <label className={scythes ? 'scythe-toggle is-selected' : 'scythe-toggle'}>
+        <input
+          type="checkbox"
+          checked={scythes}
+          onChange={(event) => setScythes(event.target.checked)}
+        />
+        <span className="difficulty-label">Mit Sensen</span>
+        <span className="difficulty-text">
+          Zwei Sensen-Steine im Beutel: Wer eine zieht, darf im nächsten Zug ein Wort des Gegners vom
+          Brett nehmen.
+        </span>
+      </label>
       {warn ? <p className="dialog-warn">Der aktuelle Spielstand geht verloren.</p> : null}
       <div className="dialog-actions">
-        <button type="button" className="button button-primary" onClick={() => onStart(choice)}>
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={() => onStart(choice, { scythes })}
+        >
           Spiel beginnen
         </button>
         <button type="button" className="button button-quiet" onClick={onClose}>

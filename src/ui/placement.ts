@@ -1,5 +1,5 @@
 import { shuffle } from '../engine/bag.ts'
-import { ALPHABET, BLANK } from '../engine/types.ts'
+import { ALPHABET, BLANK, SCYTHE } from '../engine/types.ts'
 import type { Cell, Letter, Move, Rng, Tile } from '../engine/types.ts'
 
 /** Ein Stein auf der Bank. `id` bleibt stabil, solange der Stein zur Bank gehört. */
@@ -44,7 +44,10 @@ export function rackSlots(state: PlacementState): RackSlot[] {
 
 export function selectSlot(state: PlacementState, slotId: number | null): PlacementState {
   if (slotId === state.selectedSlotId) return state
-  if (slotId !== null && !state.slots.some((slot) => slot.id === slotId)) return state
+  if (slotId !== null) {
+    const slot = state.slots.find((item) => item.id === slotId)
+    if (!slot || slot.tile === SCYTHE) return state
+  }
   return copyState(state, { selectedSlotId: slotId })
 }
 
@@ -61,7 +64,7 @@ export function placeTile(
   blankLetter?: Letter,
 ): PlacementState {
   const slot = state.slots.find((item) => item.id === slotId)
-  if (!slot) return state
+  if (!slot || slot.tile === SCYTHE) return state
 
   const existing = state.pending.find((tile) => tile.slotId === slotId)
   const resolved = resolveLetter(slot.tile, existing, blankLetter)

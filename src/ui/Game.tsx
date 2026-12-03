@@ -19,10 +19,14 @@ import { NewGameDialog } from './NewGameDialog.tsx'
 import { PassDialog } from './PassDialog.tsx'
 import { PlayArea } from './PlayArea.tsx'
 import { ScorePanel } from './ScorePanel.tsx'
+import { ScytheBar } from './ScytheBar.tsx'
+import { ScytheDialog } from './ScytheDialog.tsx'
 import { MoveLog } from './MoveLog.tsx'
 import { rackSlots } from './placement.ts'
+import { loadScythes } from './storage.ts'
 import { useGame } from './useGame.ts'
 import type { GameDependencies } from './useGame.ts'
+import { useScytheMode } from './useScytheMode.ts'
 import './game.css'
 
 export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
@@ -35,6 +39,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
     computerDelayMs: deps?.computerDelayMs,
   })
   const { status, game, placement, preview, lastRejection, thinking, resumed, dict } = model
+  const scytheMode = useScytheMode(model)
   const [newGameOpen, setNewGameOpen] = useState(false)
   const [passOpen, setPassOpen] = useState(false)
   const [exchangeOpen, setExchangeOpen] = useState(false)
@@ -51,7 +56,14 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
     status,
     newGameOpen,
   })
-  const modalOpen = newGameOpen || passOpen || exchangeOpen || gameOverOpen || rulesOpen || aboutOpen
+  const modalOpen =
+    newGameOpen ||
+    passOpen ||
+    exchangeOpen ||
+    gameOverOpen ||
+    rulesOpen ||
+    aboutOpen ||
+    scytheMode.chosen !== null
   const extras = useGuideExtras(model, guide.enabled)
   const hint = guide.enabled
     ? currentHint({
@@ -76,20 +88,27 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
   }, [game.result])
 
   const yourTurn = status === 'ready' && game.turn === 'human' && game.result === null && !thinking
+  const acting = yourTurn && !scytheMode.active
   const exchangeBlocked = game.bag.length < MIN_BAG_FOR_EXCHANGE
-  const locked = !yourTurn
+  const locked = !acting
 
   function openExchange() {
     model.recall()
     setExchangeOpen(true)
   }
 
-  function startGame(difficulty: GameState['difficulty']) {
-    model.newGame(difficulty)
+  function startGame(difficulty: GameState['difficulty'], options: { scythes: boolean }) {
+    scytheMode.cancel()
+    model.newGame(difficulty, options)
     setNewGameOpen(false)
     setGameOverOpen(false)
     setPassOpen(false)
     setExchangeOpen(false)
+  }
+
+  function tapScythe() {
+    if (scytheMode.active) scytheMode.cancel()
+    else scytheMode.start()
   }
 
   return (
@@ -136,18 +155,31 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
               board={game.board}
               placement={placement}
               onPlacementChange={model.setPlacement}
-              highlights={[...boardHighlights(game, lastRejection), ...extras.highlights]}
+              highlights={[
+                ...boardHighlights(game, lastRejection),
+                ...extras.highlights,
+                ...scytheMode.highlights,
+              ]}
+              departing={scytheMode.departing}
+              banner={
+                scytheMode.active && model.scytheOptions ? (
+                  <ScytheBar options={model.scytheOptions} onCancel={scytheMode.cancel} />
+                ) : null
+              }
               disabled={locked || status !== 'ready'}
+              onTileClick={scytheMode.active ? scytheMode.pick : undefined}
+              onScytheTap={yourTurn && model.scytheOptions !== null ? tapScythe : undefined}
             />
           </div>
           <Controls
             preview={preview}
             lastRejection={lastRejection}
-            canConfirm={yourTurn && placement.pending.length > 0}
-            canRecall={yourTurn && placement.pending.length > 0}
-            canShuffle={yourTurn}
-            canPass={yourTurn}
-            canExchange={yourTurn && !exchangeBlocked}
+            canConfirm={acting && placement.pending.length > 0}
+            canRecall={acting && placement.pending.length > 0}
+            canShuffle={acting}
+            canPass={acting}
+            canExchange={acting && !exchangeBlocked}
+            scytheHint={acting && model.scytheOptions !== null}
             exchangeTitle={
               exchangeBlocked
                 ? `Tauschen geht erst ab ${MIN_BAG_FOR_EXCHANGE} Steinen im Beutel.`
@@ -175,6 +207,7 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
       {newGameOpen ? (
         <NewGameDialog
           initialDifficulty={game.difficulty}
+          initialScythes={loadScythes(deps?.storage ?? window.localStorage)}
           warn={game.history.length > 0}
           onStart={startGame}
           onClose={() => setNewGameOpen(false)}
@@ -197,6 +230,14 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
             setExchangeOpen(false)
           }}
           onCancel={() => setExchangeOpen(false)}
+        />
+      ) : null}
+      {scytheMode.chosen ? (
+        <ScytheDialog
+          target={scytheMode.chosen}
+          board={game.board}
+          onConfirm={scytheMode.confirm}
+          onCancel={scytheMode.dismiss}
         />
       ) : null}
       {gameOverOpen && game.result ? (
@@ -234,15 +275,18 @@ function boardHighlights(game: GameState, lastRejection: RejectionReason | null)
   return highlights
 }
 
-/** Bleibt stehen, bis der Mensch einen Zug bestätigt oder der Computer neu legt. */
-function lastComputerCells(game: GameState): Cell[] {
+/**
+ * Bleibt stehen, bis der Mensch einen Zug bestätigt oder der Computer neu legt.
+ * Ein gesenster Zug und eine Sense (vor allem die des Computers) markieren nichts.
+ */
+export function lastComputerCells(game: GameState): Cell[] {
   let cells: Cell[] = []
   for (const record of game.history) {
-    if (record.type !== 'play') continue
-    if (record.player === 'human') {
+    if (record.type === 'scythe' || (record.type === 'play' && (record.player === 'human' || record.scythed))) {
       cells = []
       continue
     }
+    if (record.type !== 'play') continue
     cells = record.move.placements.map((placement) => ({ row: placement.row, col: placement.col }))
   }
   return cells

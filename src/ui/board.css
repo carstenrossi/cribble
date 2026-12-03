@@ -187,6 +187,26 @@
   box-shadow: inset 0 0 0 3px #d7263d;
 }
 
+.board-cell.hl-scythe-blocked:not(.hl-scythe) {
+  box-shadow: inset 0 0 0 999px rgba(36, 14, 20, 0.34);
+}
+
+.board-cell.hl-scythe-blocked:not(.hl-scythe) .tile {
+  opacity: 0.5;
+}
+
+.board-cell.hl-scythe {
+  box-shadow:
+    inset 0 0 0 3px #6e1c34,
+    inset 0 0 0 999px rgba(110, 28, 52, 0.28);
+}
+
+.board-cell.hl-scythe-cut {
+  box-shadow:
+    inset 0 0 0 3px #4a0d20,
+    inset 0 0 0 999px rgba(110, 28, 52, 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board-cell.hl-hint:not(.hl-error) {
     animation: none;
@@ -248,6 +268,32 @@
     0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
+.tile.tile-scythe {
+  color: #2a1814;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0 0 2px #6e1c34,
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.scythe-icon {
+  display: block;
+  width: 72%;
+  height: 72%;
+}
+
+.tile.is-departing {
+  animation: scythe-depart 360ms ease forwards;
+  pointer-events: none;
+}
+
+@keyframes scythe-depart {
+  to {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+}
+
 .rack {
   display: flex;
   flex-wrap: wrap;
@@ -295,6 +341,15 @@
 
 .rack-slot:disabled {
   cursor: default;
+}
+
+.rack-slot.is-scythe {
+  cursor: pointer;
+}
+
+.rack-slot.is-scythe.is-armed .tile {
+  outline: 3px solid #6e1c34;
+  outline-offset: 1px;
 }
 
 .rack-slot[draggable='true']:active {
@@ -413,5 +468,10 @@
 @media (prefers-reduced-motion: reduce) {
   .rack-slot.is-selected {
     transform: none;
+  }
+
+  .tile.is-departing {
+    animation: none;
+    opacity: 0;
   }
 }

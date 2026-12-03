@@ -9,7 +9,12 @@ import './board.css'
 
 export interface BoardHighlight {
   cells: Cell[]
-  kind: 'error' | 'hint' | 'last'
+  kind: 'error' | 'hint' | 'last' | 'scythe' | 'scythe-blocked' | 'scythe-cut'
+}
+
+export interface DepartingBoardTile extends Cell {
+  letter: string
+  blank: boolean
 }
 
 const COLUMNS = 'ABCDEFGHIJKLMNO'
@@ -25,25 +30,35 @@ export function Board({
   board,
   pending,
   highlights,
+  departing,
   disabled = false,
   onCellClick,
   onCellDrop,
   onPendingClick,
+  onTileClick,
 }: {
   board: Board
   pending: PendingTile[]
   highlights?: BoardHighlight[]
+  /** Steine, die auf inzwischen leeren Feldern kurz ausblenden. */
+  departing?: readonly DepartingBoardTile[]
   disabled?: boolean
   onCellClick?(cell: Cell): void
   onCellDrop?(cell: Cell, slotId: number): void
   onPendingClick?(slotId: number): void
+  /** Klick auf einen fest liegenden Stein. Im normalen Spiel nicht gesetzt. */
+  onTileClick?(cell: Cell): void
 }) {
   const skipClick = useRef(false)
   const highlightClass = highlightClasses(highlights)
 
-  function handleClick(row: number, col: number, pendingTile: PendingTile | null) {
+  function handleClick(row: number, col: number, fixed: boolean, pendingTile: PendingTile | null) {
     if (skipClick.current) {
       skipClick.current = false
+      return
+    }
+    if (fixed && onTileClick) {
+      onTileClick({ row, col })
       return
     }
     if (disabled) return
@@ -71,6 +86,8 @@ export function Board({
       : pendingTile
         ? { letter: pendingTile.letter, blank: pendingTile.blank, pending: true }
         : null
+    const ghost = occupant ? null : ghostAt(departing, row, col)
+    const tileClickable = fixed !== null && onTileClick !== undefined
     const className = [
       'board-cell',
       premium ? `premium-${premium.toLowerCase()}` : '',
@@ -92,11 +109,11 @@ export function Board({
         data-tour={isCenter ? 'center' : undefined}
         data-slot-id={pendingTile && !fixed ? pendingTile.slotId : undefined}
         data-pending={pendingTile && !fixed ? 'true' : undefined}
-        disabled={disabled}
+        disabled={disabled && !tileClickable}
         draggable={!disabled && pendingTile !== null && fixed === null}
         title={cellTitle(premium, isCenter)}
         aria-label={cellLabel(row, col, premium, isCenter, occupant)}
-        onClick={() => handleClick(row, col, fixed ? null : pendingTile)}
+        onClick={() => handleClick(row, col, fixed !== null, pendingTile)}
         onDragStart={(event) => {
           if (!pendingTile || fixed) return
           event.dataTransfer.setData('text/plain', String(pendingTile.slotId))
@@ -117,6 +134,8 @@ export function Board({
       >
         {occupant ? (
           <Tile letter={occupant.letter} blank={occupant.blank} pending={occupant.pending} />
+        ) : ghost ? (
+          <Tile letter={ghost.letter} blank={ghost.blank} departing />
         ) : premium ? (
           <span className={isCenter ? 'premium-mark is-star' : 'premium-mark'} aria-hidden="true">
             {isCenter ? '★' : PREMIUM_TEXT[premium].short}
@@ -144,6 +163,15 @@ export function Board({
       </div>
     </div>
   )
+}
+
+function ghostAt(
+  departing: readonly DepartingBoardTile[] | undefined,
+  row: number,
+  col: number,
+): DepartingBoardTile | null {
+  if (!departing) return null
+  return departing.find((tile) => tile.row === row && tile.col === col) ?? null
 }
 
 function cellKey(row: number, col: number): string {

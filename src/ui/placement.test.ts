@@ -163,6 +163,19 @@ describe('shuffleRack', () => {
   })
 })
 
+describe('Sense', () => {
+  it('landet nie auf dem Brett und lässt sich auf der Bank umsortieren', () => {
+    const state = createPlacement(['E', '!', 'A'])
+    const selected = selectSlot(state, 0)
+    expect(placeTile(state, 1, { row: 7, col: 7 })).toBe(state)
+    expect(placeTile(selected, 1, { row: 7, col: 7 }, 'A')).toBe(selected)
+    expect(selected.pending).toEqual([])
+    expect(selectSlot(state, 1)).toBe(state)
+    expect(moveSlot(state, 1, 0).slots.map((slot) => slot.tile)).toEqual(['!', 'E', 'A'])
+    expect(state.slots.map((slot) => slot.tile)).toEqual(['E', '!', 'A'])
+  })
+})
+
 describe('moveSlot', () => {
   it('sortiert die sichtbare Bank um', () => {
     const state = createPlacement(['A', 'B', 'C', 'D'])

@@ -1,9 +1,10 @@
 import { TILE_DISTRIBUTION } from '../engine/board.ts'
-import { BLANK } from '../engine/types.ts'
+import { BLANK, SCYTHE } from '../engine/types.ts'
 import type { Board, GameState, Tile } from '../engine/types.ts'
 
 export function BagPanel({ game }: { game: GameState }) {
   const unseen = unseenCounts(game.board, game.players.human.rack)
+  const scythes = game.scythes ? unseenScytheCount(game) : null
   return (
     <section className="panel bag-panel" data-tour="bag">
       <h2>Beutel</h2>
@@ -17,6 +18,12 @@ export function BagPanel({ game }: { game: GameState }) {
               <span className="unseen-count">{entry.count}</span>
             </li>
           ))}
+          {scythes !== null ? (
+            <li className="unseen-scythe">
+              <span className="unseen-letter">Sense</span>
+              <span className="unseen-count">{scythes}</span>
+            </li>
+          ) : null}
         </ul>
       </details>
     </section>
@@ -32,11 +39,27 @@ export function unseenCounts(board: Board, rack: readonly Tile[]): { tile: Tile;
     const tile = cell.blank ? BLANK : cell.letter
     left.set(tile, (left.get(tile) ?? 0) - 1)
   }
-  for (const tile of rack) left.set(tile, (left.get(tile) ?? 0) - 1)
+  for (const tile of rack) {
+    if (!left.has(tile)) continue
+    left.set(tile, (left.get(tile) ?? 0) - 1)
+  }
   return Object.keys(TILE_DISTRIBUTION).map((tile) => ({
     tile,
     count: Math.max(0, left.get(tile) ?? 0),
   }))
+}
+
+/** Sensen im Beutel plus auf der Bank des Computers. Die eigene Bank zählt nicht mit. */
+export function unseenScytheCount(game: GameState): number {
+  return countScythe(game.bag) + countScythe(game.players.computer.rack)
+}
+
+function countScythe(tiles: readonly Tile[]): number {
+  let count = 0
+  for (const tile of tiles) {
+    if (tile === SCYTHE) count += 1
+  }
+  return count
 }
 
 function steine(count: number): string {

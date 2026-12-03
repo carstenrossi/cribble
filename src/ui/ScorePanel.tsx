@@ -10,14 +10,20 @@ export function ScorePanel({ game, thinking }: { game: GameState; thinking: bool
       <h2>Punktestand</h2>
       <div className={humanTurn ? 'score-player is-turn' : 'score-player'}>
         <span className="score-name">Du</span>
-        <span className="score-points" data-player="human">
+        <span
+          className={game.players.human.score < 0 ? 'score-points is-negative' : 'score-points'}
+          data-player="human"
+        >
           {game.players.human.score}
         </span>
         {humanTurn ? <span className="score-tag">am Zug</span> : null}
       </div>
       <div className={computerTurn ? 'score-player is-turn' : 'score-player'}>
         <span className="score-name">Computer</span>
-        <span className="score-points" data-player="computer">
+        <span
+          className={game.players.computer.score < 0 ? 'score-points is-negative' : 'score-points'}
+          data-player="computer"
+        >
           {game.players.computer.score}
         </span>
         {thinking && !finished ? (

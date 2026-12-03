@@ -146,6 +146,10 @@
   font-size: 1.15rem;
 }
 
+.score-points.is-negative {
+  color: #6e1c34;
+}
+
 .score-player.is-turn .score-points {
   margin-left: 0;
 }
@@ -195,6 +199,10 @@
   font-weight: 750;
 }
 
+.unseen-scythe {
+  grid-column: 1 / -1;
+}
+
 .move-log {
   min-height: 0;
 }
@@ -222,12 +230,78 @@
   border-top: 0;
 }
 
+.log-list li.is-scythed .log-cut {
+  color: #8a7e70;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.log-scythed-note {
+  margin-left: 0.4rem;
+  color: #6e1c34;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.log-scythe-icon {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.28em;
+  vertical-align: -0.12em;
+  color: #6e1c34;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 0.7rem;
   width: min(100%, var(--board-size));
+}
+
+.scythe-hint {
+  flex: 1 0 100%;
+  margin: 0;
+  color: #6e1c34;
+  font-weight: 650;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.scythe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  width: min(var(--board-size), 100%);
+  padding: 0.4rem 0.7rem;
+  background: #fffaf3;
+  color: #4a1524;
+  border: 1px solid #6e1c34;
+  border-radius: 10px;
+}
+
+.scythe-bar p {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.scythe-blocked {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #5c5348;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.scythe-blocked-word {
+  font-weight: 750;
+  color: #241c14;
 }
 
 .actions-buttons {
@@ -278,6 +352,16 @@
 
 .button-quiet {
   background: #efe6d6;
+}
+
+.button-scythe {
+  border-color: #6e1c34;
+  background: #6e1c34;
+  color: #fff;
+}
+
+.button-scythe:hover:not(:disabled) {
+  background: #541428;
 }
 
 .preview {
@@ -394,6 +478,27 @@
   font-size: 0.92rem;
 }
 
+.scythe-toggle {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.5rem;
+  align-items: baseline;
+  margin: 0 0 0.8rem;
+  padding: 0.4rem 0.45rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.scythe-toggle.is-selected {
+  background: #f8e8ec;
+}
+
+.scythe-toggle input {
+  grid-row: 1 / span 2;
+  margin-top: 0.2rem;
+}
+
 .exchange-tiles {
   display: flex;
   flex-wrap: wrap;
@@ -426,6 +531,7 @@
 
 .game button:focus-visible,
 .difficulty input:focus-visible,
+.scythe-toggle input:focus-visible,
 .unseen summary:focus-visible {
   outline: 3px solid #e3a008;
   outline-offset: 2px;

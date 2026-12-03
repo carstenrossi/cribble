@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SCYTHE } from '../engine/types.ts'
 import { Tile } from './Tile.tsx'
 import { Dialog } from './Dialog.tsx'
 import type { RackSlot } from './placement.ts'
@@ -13,6 +14,7 @@ export function ExchangeDialog({
   onCancel(): void
 }) {
   const [selected, setSelected] = useState<number[]>([])
+  const offered = slots.filter((slot) => slot.tile !== SCYTHE)
 
   function toggle(id: number) {
     setSelected((current) =>
@@ -24,7 +26,7 @@ export function ExchangeDialog({
     <Dialog titleId="exchange-title" title="Steine tauschen" onClose={onCancel}>
       <p className="dialog-text">Wähle die Steine, die zurück in den Beutel sollen.</p>
       <div className="exchange-tiles" role="group" aria-label="Bank zum Tauschen">
-        {slots.map((slot) => {
+        {offered.map((slot) => {
           const on = selected.includes(slot.id)
           const label = slot.tile === '?' ? 'Blanko' : `Stein ${slot.tile}`
           return (

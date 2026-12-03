@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { applyMove, createEmptyBoard } from '../engine/board.ts'
@@ -181,5 +181,73 @@ describe('PlayArea', () => {
     expect(cell(1, 2).classList.contains('hl-error')).toBe(true)
     expect(cell(3, 3).classList.contains('hl-hint')).toBe(true)
     expect(cell(4, 4).classList.contains('hl-last')).toBe(true)
+  })
+
+  it('legt eine Sense nicht aufs Brett, auch nicht per Ablegen', () => {
+    const taps: number[] = []
+    function Box() {
+      const [placement, setPlacement] = useState(() => createPlacement(['E', '!']))
+      return (
+        <PlayArea
+          board={createEmptyBoard()}
+          placement={placement}
+          onPlacementChange={setPlacement}
+          onScytheTap={(slotId) => taps.push(slotId)}
+        />
+      )
+    }
+    render(<Box />)
+    const scythe = screen.getByRole('button', { name: 'Sense' })
+    expect(scythe.getAttribute('draggable')).toBe('false')
+    expect(scythe.classList.contains('is-selected')).toBe(false)
+    fireEvent.click(scythe)
+    expect(taps).toEqual([1])
+    expect(scythe.classList.contains('is-selected')).toBe(false)
+    fireEvent.click(cell(7, 7))
+    expect(cell(7, 7).querySelector('.tile')).toBeNull()
+
+    fireEvent.drop(cell(7, 7), {
+      dataTransfer: { getData: () => '1' },
+    })
+    expect(cell(7, 7).querySelector('.tile')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sense' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stein E' }))
+    fireEvent.click(cell(7, 7))
+    expect(cell(7, 7).textContent).toContain('E')
+  })
+
+  it('lässt im Sensenmodus nur die Sense und feste Steine zu', () => {
+    const picks: { row: number; col: number }[] = []
+    const taps: number[] = []
+    function Box() {
+      const [placement, setPlacement] = useState(() => createPlacement(['E', '!']))
+      const board = applyMove(createEmptyBoard(), {
+        placements: [{ row: 0, col: 0, letter: 'H', blank: false }],
+      })
+      return (
+        <PlayArea
+          board={board}
+          placement={placement}
+          onPlacementChange={setPlacement}
+          disabled
+          onTileClick={(cell) => picks.push(cell)}
+          onScytheTap={(slotId) => taps.push(slotId)}
+        />
+      )
+    }
+    render(<Box />)
+    const scythe = screen.getByRole('button', { name: 'Sense' })
+    expect((scythe as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: 'Stein E' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(scythe)
+    expect(taps).toEqual([1])
+    expect((cell(0, 1) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(cell(0, 1))
+    expect(cell(0, 1).querySelector('.tile')).toBeNull()
+    expect((cell(0, 0) as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(cell(0, 0))
+    expect(picks).toEqual([{ row: 0, col: 0 }])
+    expect(cell(0, 0).textContent).toContain('H')
   })
 })

@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { AiClient } from '../aiClient.ts'
 import { createEmptyBoard } from '../engine/board.ts'
 import { buildTrie } from '../engine/trie.ts'
-import type { GameState, GeneratedMove } from '../engine/types.ts'
-import { Game } from './Game.tsx'
+import type { GameState, GeneratedMove, TurnRecord } from '../engine/types.ts'
+import { Game, lastComputerCells } from './Game.tsx'
 import { saveGame } from './storage.ts'
 
 afterEach(() => {
@@ -108,6 +108,9 @@ describe('Game', () => {
     const confirm = screen.getByRole('button', { name: 'Zug bestätigen' })
     expect(confirm instanceof HTMLButtonElement && confirm.disabled).toBe(true)
     expect(screen.getByRole('button', { name: 'Neues Spiel' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Sense' })).toBeNull()
+    expect(document.querySelector('.scythe-hint')).toBeNull()
+    expect(document.querySelector('.unseen-scythe')).toBeNull()
   })
 
   it('schreibt einen Zug ins Protokoll', async () => {
@@ -262,5 +265,101 @@ describe('Game', () => {
       expect(cell(row, col).getAttribute('data-pending')).toBe('true')
       expect(label).toContain(`Stein ${letter}`)
     }
+  })
+
+  it('zeigt die Sense, sperrt die Aktionen und lässt sie nicht tauschen', async () => {
+    const game = activeGame({ scythes: true })
+    game.players.human.rack = ['H', 'A', 'U', 'S', 'E', 'N', '!']
+    game.players.computer.score = -3
+    renderGame(game)
+    await ready()
+    expect(document.querySelector('[data-player="computer"]')?.textContent).toBe('-3')
+    expect(document.querySelector('[data-player="computer"]')?.classList.contains('is-negative')).toBe(
+      true,
+    )
+    expect(screen.getByText('Du hast eine Sense. Sie gilt nur in diesem Zug — tippe sie an.')).toBeTruthy()
+    expect(document.querySelector('[data-tour="bag"] .unseen-scythe')?.textContent).toContain('Sense')
+    expect(document.querySelector('[data-tour="bag"] .unseen-scythe')?.textContent).toContain('0')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sense' }))
+    expect(screen.getByText('Gerade lässt sich kein Wort sensen.')).toBeTruthy()
+    expect(screen.queryByText(/Du hast eine Sense/)).toBeNull()
+    for (const label of ['Zug bestätigen', 'Zurücknehmen', 'Mischen', 'Tauschen', 'Passen']) {
+      const button = screen.getByRole('button', { name: label })
+      expect(button instanceof HTMLButtonElement && button.disabled).toBe(true)
+    }
+    expect((screen.getByRole('button', { name: 'Stein H' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByText('Gerade lässt sich kein Wort sensen.')).toBeNull()
+    expect(screen.getByText(/Du hast eine Sense/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tauschen' }))
+    const exchange = screen.getByRole('dialog')
+    const labels = [...exchange.querySelectorAll('button')].map(
+      (button) => button.getAttribute('aria-label') ?? button.textContent,
+    )
+    expect(labels).not.toContain('Sense')
+    expect(exchange.textContent).not.toContain('Sense')
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Neues Spiel' }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).toContain('Mit Sensen')
+    expect(dialog.textContent).toContain('Zwei Sensen-Steine im Beutel')
+    const toggle = screen.getByRole('checkbox', { name: /Mit Sensen/ })
+    expect(toggle instanceof HTMLInputElement && toggle.checked).toBe(true)
+  })
+})
+
+function computerPlay(row: number, col: number, scythed = false): TurnRecord {
+  return {
+    type: 'play',
+    player: 'computer',
+    move: { placements: [{ row, col, letter: 'H', blank: false }] },
+    score: {
+      words: [
+        {
+          text: 'HAUS',
+          direction: 'across',
+          cells: [],
+          letterSum: 8,
+          wordMultiplier: 1,
+          total: 8,
+        },
+      ],
+      bingoBonus: 0,
+      total: 8,
+    },
+    ...(scythed ? { scythed: true } : {}),
+  }
+}
+
+function scytheBy(player: 'human' | 'computer'): TurnRecord {
+  return {
+    type: 'scythe',
+    player,
+    targetIndex: 0,
+    word: 'HAUS',
+    removed: [{ row: 1, col: 1, letter: 'H', blank: false }],
+    kept: [],
+    penalty: 12,
+  }
+}
+
+describe('lastComputerCells', () => {
+  it('markiert den letzten Computerzug und lässt gesenste Züge aus', () => {
+    expect(lastComputerCells(activeGame({ history: [computerPlay(4, 4)] }))).toEqual([
+      { row: 4, col: 4 },
+    ])
+    expect(lastComputerCells(activeGame({ history: [computerPlay(4, 4, true)] }))).toEqual([])
+    expect(
+      lastComputerCells(activeGame({ history: [computerPlay(4, 4), scytheBy('computer')] })),
+    ).toEqual([])
+    expect(
+      lastComputerCells(activeGame({ history: [computerPlay(4, 4), scytheBy('human')] })),
+    ).toEqual([])
+    expect(
+      lastComputerCells(activeGame({ history: [computerPlay(4, 4, true), computerPlay(2, 2)] })),
+    ).toEqual([{ row: 2, col: 2 }])
   })
 })

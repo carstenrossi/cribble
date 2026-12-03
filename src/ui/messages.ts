@@ -1,4 +1,4 @@
-import type { FormedWord, RejectionReason } from '../engine/types.ts'
+import type { FormedWord, RejectionReason, ScytheBlock } from '../engine/types.ts'
 
 /** Kurzer deutscher Satz zu einem Ablehnungscode der Engine. */
 export function rejectionMessage(reason: RejectionReason): string {
@@ -31,6 +31,22 @@ export function rejectionMessage(reason: RejectionReason): string {
       return 'Dieses Wort lässt sich nicht sensen.'
     default: {
       const exhaustive: never = reason
+      return exhaustive
+    }
+  }
+}
+
+/** Kurzer Satz, warum ein Wort des Computers gerade nicht gesenst werden kann. */
+export function scytheBlockMessage(why: ScytheBlock): string {
+  switch (why) {
+    case 'ALREADY_CUT':
+      return 'Schon gesenst.'
+    case 'NOTHING_TO_REMOVE':
+      return 'Jeder Stein steckt auch in einem anderen Wort.'
+    case 'BREAKS_BOARD':
+      return 'Danach hinge das Brett nicht mehr zusammen oder es blieben Buchstabenreste, die kein Wort sind.'
+    default: {
+      const exhaustive: never = why
       return exhaustive
     }
   }

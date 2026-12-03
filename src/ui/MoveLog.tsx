@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import type { GameState, TurnRecord } from '../engine/types.ts'
+import { ScytheIcon } from './ScytheTile.tsx'
 
 export function MoveLog({ history }: { history: GameState['history'] }) {
   const listRef = useRef<HTMLUListElement>(null)
@@ -18,7 +20,9 @@ export function MoveLog({ history }: { history: GameState['history'] }) {
       ) : (
         <ul className="log-list" ref={listRef}>
           {history.map((record, index) => (
-            <li key={index}>{turnText(record)}</li>
+            <li key={index} className={record.type === 'play' && record.scythed ? 'is-scythed' : undefined}>
+              {turnContent(record)}
+            </li>
           ))}
         </ul>
       )}
@@ -26,7 +30,7 @@ export function MoveLog({ history }: { history: GameState['history'] }) {
   )
 }
 
-function turnText(record: TurnRecord): string {
+function turnContent(record: TurnRecord): ReactNode {
   if (record.type === 'pass') {
     return record.player === 'human' ? 'Du passt' : 'Computer passt'
   }
@@ -36,12 +40,24 @@ function turnText(record: TurnRecord): string {
     return `Computer tauscht ${record.count} ${noun}`
   }
   if (record.type === 'scythe') {
-    const who = record.player === 'human' ? 'Du senst' : 'Computer senst'
-    return `${who} ${record.word} (−${record.penalty})`
+    const actor = record.player === 'human' ? 'Du senst' : 'Computer senst'
+    const victim = record.player === 'human' ? 'Computer' : 'Du'
+    return (
+      <>
+        <ScytheIcon className="log-scythe-icon" />
+        {`${actor} ${record.word} (${victim} −${record.penalty})`}
+      </>
+    )
   }
   const words = record.score.words.map((word) => word.text).join(', ')
   const bonus = record.score.bingoBonus > 0 ? `, Bonus ${record.score.bingoBonus}` : ''
   const who = record.player === 'human' ? 'Du' : 'Computer'
-  const cut = record.scythed ? ', gesenst' : ''
-  return `${who}: ${words} (+${record.score.total}${bonus}${cut})`
+  const line = `${who}: ${words} (+${record.score.total}${bonus})`
+  if (!record.scythed) return line
+  return (
+    <>
+      <span className="log-cut">{line}</span>
+      <span className="log-scythed-note">gesenst</span>
+    </>
+  )
 }

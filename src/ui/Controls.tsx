@@ -11,6 +11,7 @@ export function Controls({
   canPass,
   canExchange,
   exchangeTitle,
+  scytheHint = false,
   onConfirm,
   onRecall,
   onShuffle,
@@ -25,6 +26,8 @@ export function Controls({
   canPass: boolean
   canExchange: boolean
   exchangeTitle?: string
+  /** Kurzer Hinweis, solange der Mensch eine Sense hat und der Modus aus ist. */
+  scytheHint?: boolean
   onConfirm(): void
   onRecall(): void
   onShuffle(): void
@@ -33,6 +36,9 @@ export function Controls({
 }) {
   return (
     <div className="actions" data-tour="actions">
+      {scytheHint ? (
+        <p className="scythe-hint">Du hast eine Sense. Sie gilt nur in diesem Zug — tippe sie an.</p>
+      ) : null}
       <div className="actions-buttons">
         <button type="button" className="button button-primary" disabled={!canConfirm} onClick={onConfirm}>
           Zug bestätigen
