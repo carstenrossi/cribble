@@ -125,7 +125,16 @@ export function Game({ deps }: { deps?: Partial<GameDependencies> }) {
   return (
     <div className="game">
       <header className="topbar">
-        <h1>Cribble</h1>
+        <h1 className="brand">
+          <img
+            className="brand-logo"
+            src={`${import.meta.env.BASE_URL}icons/icon.svg`}
+            alt=""
+            width="36"
+            height="36"
+          />
+          <span className="brand-name">Cribble</span>
+        </h1>
         <div className="topbar-tools">
           {withScythes ? (
             <button
