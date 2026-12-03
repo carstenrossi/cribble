@@ -11,13 +11,10 @@
     <meta name="theme-color" content="#0e1116" />
     <meta name="color-scheme" content="dark light" />
     <script>
-      // Design vor dem ersten Bild setzen, damit nichts aufblitzt. Siehe src/ui/theme.ts.
+      // Design vor dem ersten Bild setzen, damit nichts aufblitzt. Standard ist dunkel. Siehe src/ui/theme.ts.
       try {
-        var theme = localStorage.getItem('cribble.theme.v1')
-        if (theme !== 'light' && theme !== 'dark') {
-          theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
-        }
-        document.documentElement.dataset.theme = theme
+        document.documentElement.dataset.theme =
+          localStorage.getItem('cribble.theme.v1') === 'light' ? 'light' : 'dark'
       } catch (error) {
         document.documentElement.dataset.theme = 'dark'
       }

@@ -38,9 +38,9 @@ describe('Design hell und dunkel', () => {
     expect(loadTheme(memoryStorage())).toBe('dark')
   })
 
-  it('folgt ohne gespeicherte Wahl dem hellen System', () => {
+  it('bleibt ohne gespeicherte Wahl dunkel, auch wenn das System hell ist', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('light') }))
-    expect(loadTheme(memoryStorage())).toBe('light')
+    expect(loadTheme(memoryStorage())).toBe('dark')
   })
 
   it('merkt sich die Wahl', () => {

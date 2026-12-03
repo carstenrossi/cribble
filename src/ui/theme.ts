@@ -7,14 +7,10 @@ export const THEME_STORAGE_KEY = 'cribble.theme.v1'
 /** Farbe der Browser-Leiste je Design, passend zu --bg in index.css. */
 const THEME_COLOR: Record<Theme, string> = { dark: '#0e1116', light: '#f4f1ea' }
 
-/** Gespeicherte Wahl, sonst die Einstellung des Systems, sonst dunkel. */
+/** Gespeicherte Wahl, sonst dunkel („Nacht“). Die Einstellung des Systems spielt keine Rolle. */
 export function loadTheme(storage: Storage | undefined): Theme {
   const saved = safeGet(storage)
-  if (saved === 'dark' || saved === 'light') return saved
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    if (window.matchMedia('(prefers-color-scheme: light)').matches) return 'light'
-  }
-  return 'dark'
+  return saved === 'light' ? 'light' : 'dark'
 }
 
 export function saveTheme(storage: Storage | undefined, theme: Theme): void {
